@@ -8,52 +8,54 @@
 <link rel="stylesheet" href="static/style.css">
 </head>
 <body class="viz-root">
-<p class="notice">Research demo, not an official flood warning. It replays past weeks.</p>
+<p class="notice" data-t="Research demo, not an official flood warning. It replays past weeks.">Research demo, not an official flood warning. It replays past weeks.</p>
 <header>
   <h1>SailabDesk</h1>
   <nav aria-label="Pages">
-    <button data-page="desk" aria-current="page">Weekly desk</button>
-    <button data-page="log">Decision log</button>
-    <button data-page="results">Results and data</button>
+    <button data-page="desk" aria-current="page" data-t="Weekly desk">Weekly desk</button>
+    <button data-page="log" data-t="Decision log">Decision log</button>
+    <button data-page="results" data-t="Results and data">Results and data</button>
   </nav>
+  <button type="button" id="lang" lang="ur">اردو</button>
 </header>
 
 <main id="desk">
   <form class="filters" onsubmit="return false">
-    <label>Year <select id="year"></select></label>
-    <label>Week starting <select id="week"></select></label>
+    <label><span data-t="Year">Year</span> <select id="year"></select></label>
+    <label><span data-t="Week starting">Week starting</span> <select id="week"></select></label>
     <span class="pair">
-      <button type="button" id="prev" aria-label="Previous week">←</button>
-      <button type="button" id="next" aria-label="Next week">→</button>
+      <button type="button" id="prev" aria-label="Previous week" data-label="Previous week">←</button>
+      <button type="button" id="next" aria-label="Next week" data-label="Next week">→</button>
     </span>
-    <label>Districts you can help <input id="slots" type="number" min="1" max="30" inputmode="numeric"></label>
-    <label class="check"><input id="reveal" type="checkbox"> Show what was reported afterwards</label>
+    <label><span data-t="Districts you can help">Districts you can help</span> <input id="slots" type="number" min="1" max="30" inputmode="numeric"></label>
+    <label class="check"><input id="reveal" type="checkbox"> <span data-t="Show what was reported afterwards">Show what was reported afterwards</span></label>
   </form>
   <p id="summary" role="status"></p>
   <div class="columns">
     <section class="card" aria-label="Map">
-      <svg id="map" role="img" aria-label="Map of districts shaded by estimated flood chance"></svg>
+      <svg id="map" role="img" aria-label="Map of districts shaded by estimated flood chance" data-label="Map of districts shaded by estimated flood chance"></svg>
       <div id="legend"></div>
     </section>
     <section class="card" aria-label="Suggested districts">
-      <h2>Suggested this week</h2>
+      <h2 data-t="Suggested this week">Suggested this week</h2>
       <ol id="list"></ol>
     </section>
   </div>
   <section class="card" id="district" hidden></section>
-  <details class="card"><summary>All districts as a table</summary><div class="scroll"><table id="table"></table></div></details>
+  <details class="card"><summary data-t="All districts as a table">All districts as a table</summary><div class="scroll"><table id="table"></table></div></details>
 </main>
 
 <main id="log" hidden>
-  <h2>Decision log</h2>
+  <h2 data-t="Decision log">Decision log</h2>
   <p id="lognote"></p>
-  <p><button type="button" id="csv">Download as CSV</button></p>
+  <p><button type="button" id="csv" data-t="Download as CSV">Download as CSV</button></p>
   <div class="scroll"><table id="logtable"></table></div>
 </main>
 
-<main id="results" hidden></main>
+<main id="results" lang="en" dir="ltr" hidden></main>
 
 <div id="tip" role="tooltip" hidden></div>
+<script src="static/ur.js"></script>
 <script src="static/app.js"></script>
 </body>
 </html>

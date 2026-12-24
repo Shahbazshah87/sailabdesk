@@ -20,7 +20,7 @@ class FakeModel:
 def client(tmp_path):
     site = tmp_path / "site"
     site.mkdir()
-    (site / "site.json").write_text(json.dumps({"weeks": [{"week": W}], "districts": [{"id": "A"}, {"id": "B"}]}))
+    (site / "site.json").write_text(json.dumps({"weeks": [{"week": W}], "districts": [{"id": "A", "name": "Alpha"}, {"id": "B", "name": "Beta"}]}))
     (site / f"week-{W}.json").write_text("[]")
     panel = pd.DataFrame({"week": pd.Timestamp(W), "district": ["A", "B"], "rain5_mean": [10.0, 30.0],
                           "river_log_flow": np.log1p([5.0, 5.0])})
@@ -44,7 +44,7 @@ def test_accept_then_override_reach_log_and_csv(client):
     log = client.get("/api/decisions").json()
     assert [d["action"] for d in log] == ["override", "accept"] and log[0]["replacement"] == "B"
     csv = client.get("/api/decisions.csv").text
-    assert "'=1+1 road cut" in csv and csv.count("\n") == 3
+    assert "A,Alpha,override,B,Beta,'=1+1 road cut" in csv and csv.count("\n") == 3
 
 
 @pytest.mark.parametrize("bad", [
@@ -65,3 +65,21 @@ def test_whatif_changes_only_the_chosen_district(client):
     assert r["before"] == {"p": 0.1, "rank": 2} and r["after"] == {"p": 0.5, "rank": 1}
     again = client.post("/api/whatif", json={"week": W, "district": "A"}).json()
     assert again["after"]["p"] == 0.1                       # the stored data was not modified
+
+
+def test_every_district_and_interface_string_has_urdu():
+    import re
+    from sailabdesk.publish import PLAIN
+    from sailabdesk.web.app import STATIC
+    ur = (STATIC / "ur.js").read_text(encoding="utf-8")
+    text, places = ur.split("const UR_PLACES")
+    keys = lambda s: set(re.findall(r'"([^"]+)":\s*"', s))
+    app, page = ((STATIC / f).read_text(encoding="utf-8") for f in ("app.js", "index.html"))
+    used = set(re.findall(r'\bT\("([^"]+)"', app)) | set(re.findall(r'data-(?:t|label)="([^"]+)"', page)) | set(PLAIN.values())
+    assert not used - keys(text)
+    assert len(re.findall(r"\bT = ", app)) == 1, "a local T would hide the translation function"
+    names = (STATIC.parents[2] / "../data/districts.parquet").resolve()
+    if names.exists():
+        import pandas as pd
+        d = pd.read_parquet(names, columns=["name", "province"])
+        assert not (set(d["name"]) | set(d.province)) - keys(places)

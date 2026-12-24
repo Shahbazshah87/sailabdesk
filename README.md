@@ -19,8 +19,11 @@ You need [uv](https://docs.astral.sh/uv/). The first run downloads about 2.6 GB 
 ```
 uv run python scripts/run_all.py            # download, check on 2024, build the website data
 uv run python scripts/run_all.py --serve    # website at http://127.0.0.1:8000
+uv run python scripts/run_all.py --export   # read-only copy of the website in dist/
 uv run python scripts/run_all.py --smoke    # tests on made-up data, no download
 ```
+
+The website is in English and Urdu, except the results page, which is in English only. In the exported copy, decisions stay in the visitor's own browser and the what-if sliders are switched off.
 
 `--test` opens the test years. It works once: see [the rules](#rules-fixed-before-the-test-years-were-opened).
 

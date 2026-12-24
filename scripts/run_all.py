@@ -4,9 +4,11 @@
   uv run python scripts/run_all.py --test     open the test years (once, after pre-registration)
   uv run python scripts/run_all.py --smoke    quick check on made-up data, no download
   uv run python scripts/run_all.py --serve    start the website at http://127.0.0.1:8000
+  uv run python scripts/run_all.py --export   write a read-only copy of the website to dist/
 """
 import argparse
 import json
+import shutil
 import subprocess
 import sys
 
@@ -37,9 +39,27 @@ def quality(cfg, panel):
     print(t.round(3).to_string())
 
 
+def export(cfg):
+    """Static copy for a plain web host. Decisions then stay in the visitor's own browser."""
+    from sailabdesk.web.app import STATIC
+    out = config.ROOT / "dist"
+    (out / "static").mkdir(parents=True, exist_ok=True)
+    (out / "data").mkdir(exist_ok=True)
+    for old in (out / "data").glob("*.json"):
+        old.unlink()
+    shutil.copy(STATIC / "index.html", out / "index.html")
+    for f in ("app.js", "ur.js", "style.css"):
+        shutil.copy(STATIC / f, out / "static" / f)
+    for f in (cfg["data_dir"] / "site").glob("*.json"):
+        shutil.copy(f, out / "data" / f.name)
+    site = json.loads((out / "data/site.json").read_text(encoding="utf-8"))
+    (out / "data/site.json").write_text(json.dumps(site | {"static": True}, ensure_ascii=False), encoding="utf-8")
+    print(f"wrote {out}")
+
+
 def main():
     a = argparse.ArgumentParser()
-    for f in ("test", "smoke", "serve"):
+    for f in ("test", "smoke", "serve", "export"):
         a.add_argument(f"--{f}", action="store_true")
     a = a.parse_args()
     if a.smoke:
@@ -48,6 +68,9 @@ def main():
         import uvicorn
         from sailabdesk.web.app import create_app
         uvicorn.run(create_app(), host="127.0.0.1", port=8000)
+        return
+    if a.export:
+        export(config.load())
         return
     from sailabdesk import figures, report, study
     cfg = config.load()

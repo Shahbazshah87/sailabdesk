@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field, model_validator
 from ..config import load
 
 STATIC = Path(__file__).parent / "static"
-FIELDS = ["id", "time", "week", "slots", "district", "action", "replacement", "reason"]
+FIELDS = ["id", "time", "week", "slots", "district", "district_name", "action", "replacement", "replacement_name", "reason"]
 
 
 class Decision(BaseModel):
@@ -59,7 +59,7 @@ def create_app(site=None, database=None):
     if not (site / "site.json").exists():
         raise SystemExit("No website data yet. Run: uv run python scripts/run_all.py")
     info = json.loads((site / "site.json").read_text(encoding="utf-8"))
-    weeks, known = {w["week"] for w in info["weeks"]}, {d["id"] for d in info["districts"]}
+    weeks, known = {w["week"] for w in info["weeks"]}, {d["id"]: d["name"] for d in info["districts"]}
     with (site / "whatif.pkl").open("rb") as fh:      # written by our own pipeline
         bundle = pickle.load(fh)
     app = FastAPI(title="SailabDesk")
@@ -73,7 +73,8 @@ def create_app(site=None, database=None):
 
     def rows():
         with closing(db()) as c:
-            return [dict(r) for r in c.execute("select * from decisions order by id desc")]
+            return [dict(r) | {"district_name": known.get(r["district"]), "replacement_name": known.get(r["replacement"])}
+                    for r in c.execute("select * from decisions order by id desc")]
 
     def check(week, *districts):
         if str(week) not in weeks:

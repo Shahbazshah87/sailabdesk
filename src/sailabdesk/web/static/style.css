@@ -66,13 +66,13 @@ button.primary { background: var(--q3); border-color: var(--q3); color: var(--su
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .override { display: grid; gap: 8px; margin-top: 10px; }
 .override label { display: grid; font-size: 14px; color: var(--ink2); }
-.error { color: var(--ink); border-left: 3px solid #dc3c3d; padding-left: 8px; font-size: 14px; }
+.error { color: var(--ink); border-inline-start: 3px solid #dc3c3d; padding-inline-start: 8px; font-size: 14px; }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px 32px; }
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
-th, td { text-align: left; padding: 6px 14px 6px 0; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th, td { text-align: start; padding-block: 6px; padding-inline: 0 14px; border-bottom: 1px solid var(--grid); vertical-align: top; }
 th { color: var(--ink2); font-weight: 600; }
-td.n, th.n { text-align: right; }
+td.n, th.n { text-align: end; }
 .chart text { fill: var(--ink2); font-size: 12px; }
 input[type=range] { width: 100%; accent-color: var(--s1); }
 #tip { position: fixed; z-index: 9; pointer-events: none; background: var(--surface); border: 1px solid var(--axis);
@@ -81,3 +81,7 @@ input[type=range] { width: 100%; accent-color: var(--s1); }
 #results { max-width: 860px; padding-top: 20px; }
 #log { padding-top: 20px; }
 @media (max-width: 860px) { .columns { grid-template-columns: minmax(0, 1fr); } header, main { padding-inline: 16px; } }
+#lang { margin-inline-start: auto; }
+#map, .chart { direction: ltr; }
+[dir=rtl] .pair button { transform: scaleX(-1); }
+:lang(ur) { font-family: "Segoe UI", "Noto Naskh Arabic", Tahoma, sans-serif; line-height: 1.8; }
