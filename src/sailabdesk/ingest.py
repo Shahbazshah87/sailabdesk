@@ -42,6 +42,16 @@ def boundaries(cfg):
     return out
 
 
+def population_grid(cfg):
+    out = cfg["data_dir"] / "raw/population_2022_1km.tif"
+    if not out.exists():
+        blob = http.get(cfg["sources"]["population"]).content
+        if blob[:2] not in (b"II", b"MM"):
+            raise RuntimeError("population file is not a TIFF")
+        out.write_bytes(blob)
+    return out
+
+
 # -------------------------------------------------------------- flood labels
 def groundsource(cfg, part_mb=16):
     """Whole file in resumable parts, checked against the published MD5."""

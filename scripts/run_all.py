@@ -16,6 +16,7 @@ from sailabdesk import config, features, ingest, labels
 def download(cfg):
     ingest.boundaries(cfg)
     ingest.groundsource(cfg)
+    ingest.population_grid(cfg)
     d = labels.districts(cfg)
     labels.flood_records(cfg)
     pts = ingest.river_points(cfg)

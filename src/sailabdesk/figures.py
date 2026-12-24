@@ -106,6 +106,9 @@ def site_results(r, stage):
              "note": f"Floods often hit far more than five districts at once, so the most any list could cover is {_pc(cov['Best possible'])}."},
             {"title": "Hypotheses, written down before the test years were opened",
              "head": ["Hypothesis", "Difference", "95% interval"] + (["Verdict"] if v else []), "rows": rows},
+            {"title": "Other ways to score the same lists", "head": ["Method", "Weighted by people", "Floods with two or more reports"],
+             "rows": [[m, f"{_pc(r['people'][m])} ({_ci(r['people'][m])})", f"{_pc(r['strict_label'][m])} ({_ci(r['strict_label'][m])})"] for m in r["people"]],
+             "note": "Weighting by people counts everyone in a flooded district, not only those under water."},
             {"title": "Who is served", "head": ["Districts by past news reports", "Flooded district-weeks", "Usual districts covered", "LightGBM covered"],
              "rows": [[g.capitalize(), x["flooded"], f"{100 * x['Usual districts']:.1f}%", f"{100 * x['LightGBM']:.1f}%"] for g, x in r["by_past_reports"].items()],
              "note": "Remote districts get less news coverage, so their floods are under-counted and a list trained on news can overlook them."}],
@@ -118,4 +121,5 @@ def site_results(r, stage):
             {"title": "Data and licences", "items": [
                 "Flood reports: Groundsource, Google Research, CC BY 4.0.", "River forecasts: Google flood forecasting reforecast, CC BY 4.0.",
                 "Rain forecasts: CHIRPS-GEFS v3, Climate Hazards Center, UC Santa Barbara, public domain and CC BY 4.0.",
+                "Population: WorldPop 2022, CC BY.",
                 "District boundaries: UN OCHA, CC BY-IGO. Karachi's city districts are merged. Boundaries imply no position on the status of any territory."]}]}

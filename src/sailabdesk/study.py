@@ -76,6 +76,8 @@ def evaluate_years(p, scores, settings, cfg, seed):
     strict = p.assign(flooded=(p.records >= 2).astype(int))
     r["strict_label"] = {n: ev.bootstrap(_hits(strict, ev.top_k(scores[n], p.week, k, seed)), seed=seed)
                          for n in ("Usual districts", "Highest forecast", "LightGBM")}
+    r["people"] = {n: ev.bootstrap(_hits(p, ev.top_k(scores[n], p.week, k, seed), p.population), seed=seed)
+                   for n in ("Usual districts", "Highest forecast", "LightGBM")}
     # H3: steady list, bootstrapped over weeks
     s = scores["LightGBM"]
     free, steady = (models.steady_list(p, s, k, m) for m in (0, settings["margin"]))

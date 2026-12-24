@@ -1,4 +1,6 @@
 """District-week features. Nothing here may use information from after decision Monday."""
+import warnings
+
 import numpy as np
 import pandas as pd
 import shapely
@@ -76,6 +78,9 @@ def rain(cfg, d, weeks, train_years):
 
 
 # --------------------------------------------------------------------- river
+MIN_FLOOD_FLOW = 5.0      # m3/s; stops near-dry streams from looking like record floods
+
+
 def select_points(cfg, d, pts, thresholds, per_district=6):
     """The largest forecast points in each district (by 2-year flood flow)."""
     p = pts.merge(thresholds, on="gauge_id")
@@ -89,27 +94,33 @@ def select_points(cfg, d, pts, thresholds, per_district=6):
 def river(cfg, points, weeks, horizon, chunk=128):
     axes = np.load(cfg["data_dir"] / "river/axes.npz")
     issue, lead = pd.DatetimeIndex(axes["issue"]), axes["lead"]
+    keep = issue.isin(weeks)
     use, first = (lead >= 1) & (lead <= horizon), int(np.argmin(lead))
-    parts = []
+    blocks = []
     for k, g in points.groupby(points.row // chunk):
         a = np.load(cfg["data_dir"] / f"river/{k}.npy")
         if len(a) != len(g):
             raise RuntimeError(f"river chunk {k} was cut for a different point list")
-        peak = np.nanmax(np.where(np.isfinite(a[:, :, use]), a[:, :, use], -np.inf), axis=2)
-        peak = np.where(np.isfinite(peak), peak, np.nan)
-        now = a[:, :, first]
-        for j, (_, r) in enumerate(g.iterrows()):
-            parts.append(pd.DataFrame({"week": issue, "district": r.district, "peak": peak[j],
-                                       "ratio2": peak[j] / r["2.0"], "ratio20": peak[j] / max(r["20.0"], 1e-6),
-                                       "rise": peak[j] / np.maximum(now[j], 0.1)}))
-    t = pd.concat(parts, ignore_index=True)
-    t = t[t.week.isin(weeks)]
-    g = t.groupby(["week", "district"])
-    f = pd.DataFrame({"river_peak_ratio2": g.ratio2.max(), "river_peak_ratio20": g.ratio20.max(),
-                      "river_top3_ratio2": g.ratio2.apply(lambda s: s.nlargest(3).mean()),
-                      "river_rise": np.log(g.rise.max().clip(0.1, 1000)),
-                      "river_log_flow": np.log1p(g.peak.max())})
-    return f.reset_index()
+        blocks.append((g, a[:, keep]))
+    pts = pd.concat([g for g, _ in blocks], ignore_index=True)
+    flow = np.concatenate([a for _, a in blocks])                       # point, week, lead
+    peak = np.where(np.isfinite(flow[:, :, use]), flow[:, :, use], -np.inf).max(axis=2)
+    peak = np.where(np.isfinite(peak), peak, np.nan)
+    ratio2 = peak / np.maximum(pts["2.0"].to_numpy(), MIN_FLOOD_FLOW)[:, None]
+    ratio20 = peak / np.maximum(pts["20.0"].to_numpy(), MIN_FLOOD_FLOW)[:, None]
+    rise = peak / np.maximum(flow[:, :, first], 0.1)
+    out = []
+    for district, idx in pts.groupby("district").indices.items():
+        f = pd.DataFrame(index=issue[keep])
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)             # all-missing weeks stay missing
+            f["river_peak_ratio2"] = np.nanmax(ratio2[idx], axis=0)
+            f["river_peak_ratio20"] = np.nanmax(ratio20[idx], axis=0)
+            f["river_top3_ratio2"] = np.nanmean(-np.sort(-ratio2[idx], axis=0)[:3], axis=0)
+            f["river_rise"] = np.log(np.clip(np.nanmax(rise[idx], axis=0), 0.1, 1000))
+            f["river_log_flow"] = np.log1p(np.nanmax(peak[idx], axis=0))
+        out.append(f.rename_axis("week").reset_index().assign(district=district))
+    return pd.concat(out, ignore_index=True)
 
 
 # --------------------------------------------------------------------- panel
@@ -127,6 +138,7 @@ def build(cfg, include_test=False):
         panel = panel.merge(f, on=key, how="left", validate="one_to_one")
     panel = panel.merge(d[["district", "name", "province", "area_km2"]], on="district", validate="many_to_one")
     panel["log_area"] = np.log(panel.area_km2)
+    panel["population"] = panel.district.map(labels.population(cfg, d))
     panel["week_of_season"] = (panel.week.dt.day_of_year - 152) // 7
     panel["flooded"] = (panel.records > 0).astype(int)
     split = {y: s for s, ys in cfg["split"].items() for y in ys}

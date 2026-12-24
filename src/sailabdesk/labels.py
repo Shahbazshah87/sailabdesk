@@ -48,6 +48,17 @@ def districts(cfg):
     return d.drop(columns="wkb")
 
 
+def population(cfg, d):
+    """People per district in 2022 (WorldPop 1 km). Used for scoring only, never as a model input."""
+    import rasterio
+    from rasterio.features import rasterize
+    with rasterio.open(ingest.population_grid(cfg)) as src:
+        people = src.read(1, masked=True).filled(0).clip(min=0)
+        owner = rasterize([(g, i + 1) for i, g in enumerate(d.geometry)], out_shape=src.shape, transform=src.transform, dtype="int32")
+    total = np.bincount(owner.ravel(), weights=people.ravel().astype(float), minlength=len(d) + 1)[1:]
+    return pd.Series(total, index=d.district.to_numpy(), name="population")
+
+
 def _km2(geo):
     """Area with a cosine correction; accurate to about 1% at these sizes."""
     lat = shapely.get_y(shapely.centroid(geo))

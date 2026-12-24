@@ -74,9 +74,10 @@ What was already known at that point: the number of flood reports per year, incl
 - **Jammu and Kashmir and the Siachen Glacier are left out**, because Pakistan's disaster agencies do not operate there. No position on status is implied.
 - **2020 is not used for training**, because the rain archive has no forecasts for it.
 - **Past floods count only once an article about them was published**, so late reports cannot leak in.
-- **Rivers:** the six largest forecast points in each district.
+- **Rivers:** the six largest forecast points in each district. Flood levels below 5 m³/s are treated as 5, so a trickle in a dry stream does not look like a record flood.
 - **Rain:** every fourth row of the grid (0.2°), close to the forecast's own detail.
 - **The simple baseline gets its better version**, chosen on 2023 like everything else.
+- **Population is used only for scoring**, never as a model input.
 - **K = 20 was added** after counting floods per week and before fitting any model.
 
 ## Data
@@ -86,6 +87,7 @@ What was already known at that point: the number of flood reports per year, incl
 | [Groundsource](https://doi.org/10.5281/zenodo.24553440), Google Research | Flood reports | CC BY 4.0 |
 | [Google Runoff Reanalysis and Reforecast](https://sites.research.google/gr/floodforecasting/resources/), 2026 model | River forecasts | CC BY 4.0 |
 | [CHIRPS-GEFS v3](https://data.chc.ucsb.edu/products/CHIRPS-GEFS/v3/), Climate Hazards Center, UC Santa Barbara | Rain forecasts | Public domain, CC BY 4.0 |
+| [WorldPop 2022](https://data.humdata.org/dataset/worldpop-population-counts-2015-2030-pak), 1 km | Scoring by people reached | CC BY |
 | [Pakistan boundaries](https://data.humdata.org/dataset/cod-ab-pak), UN OCHA | District shapes | CC BY-IGO |
 
 The global river archive is about 170 GB uncompressed. The pipeline finds the 84 blocks that hold Pakistan's main rivers, keeps the Mondays it needs, and drops the rest. For rain it reads only the needed rows from each 60 MB file. No data is stored in this repository.
