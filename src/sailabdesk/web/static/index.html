@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SailabDesk</title>
+<link rel="stylesheet" href="static/style.css">
+</head>
+<body class="viz-root">
+<p class="notice">Research demo, not an official flood warning. It replays past weeks.</p>
+<header>
+  <h1>SailabDesk</h1>
+  <nav aria-label="Pages">
+    <button data-page="desk" aria-current="page">Weekly desk</button>
+    <button data-page="log">Decision log</button>
+    <button data-page="results">Results and data</button>
+  </nav>
+</header>
+
+<main id="desk">
+  <form class="filters" onsubmit="return false">
+    <label>Year <select id="year"></select></label>
+    <label>Week starting <select id="week"></select></label>
+    <button type="button" id="prev" aria-label="Previous week">←</button>
+    <button type="button" id="next" aria-label="Next week">→</button>
+    <label>Districts you can help <input id="slots" type="number" min="1" max="30" inputmode="numeric"></label>
+    <label class="check"><input id="reveal" type="checkbox"> Show what was reported afterwards</label>
+  </form>
+  <p id="summary" role="status"></p>
+  <div class="columns">
+    <section class="card" aria-label="Map">
+      <svg id="map" role="img" aria-label="Map of districts shaded by estimated flood chance"></svg>
+      <div id="legend"></div>
+    </section>
+    <section class="card" aria-label="Suggested districts">
+      <h2>Suggested this week</h2>
+      <ol id="list"></ol>
+    </section>
+  </div>
+  <section class="card" id="district" hidden></section>
+  <details class="card"><summary>All districts as a table</summary><div class="scroll"><table id="table"></table></div></details>
+</main>
+
+<main id="log" hidden>
+  <h2>Decision log</h2>
+  <p id="lognote"></p>
+  <p><button type="button" id="csv">Download as CSV</button></p>
+  <div class="scroll"><table id="logtable"></table></div>
+</main>
+
+<main id="results" hidden></main>
+
+<div id="tip" role="tooltip" hidden></div>
+<script src="static/app.js"></script>
+</body>
+</html>

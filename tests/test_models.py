@@ -1,0 +1,58 @@
+import subprocess
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from sailabdesk import evaluate as ev, models, testlock
+
+
+def _toy(n_weeks=60, n_d=30, seed=0):
+    rng = np.random.default_rng(seed)
+    p = pd.DataFrame(rng.normal(size=(n_weeks * n_d, len(models.FEATURES))), columns=models.FEATURES)
+    p["week"] = np.repeat(pd.date_range("2016-06-06", periods=n_weeks, freq="7D"), n_d)
+    p["district"] = np.tile([f"D{i:02d}" for i in range(n_d)], n_weeks)
+    p["flooded"] = (rng.random(len(p)) < 1 / (1 + np.exp(3 - 2 * p.rain5_max))).astype(int)
+    return p
+
+
+GRID = dict(num_leaves=4, min_child_samples=20, n_estimators=60, reg_lambda=1)
+
+
+def test_model_learns_a_real_signal_but_not_shuffled_labels():
+    a, b = _toy(seed=1), _toy(seed=2)
+    cov = lambda s: ev.coverage(ev.weekly_hits(b.flooded, ev.top_k(s, b.week, 5), b.week))
+    real = cov(models.Boosted(models.FEATURES, GRID, bags=1).fit(a).predict(b))
+    fake = a.assign(flooded=np.random.default_rng(3).permutation(a.flooded))
+    shuffled = cov(models.Boosted(models.FEATURES, GRID, bags=1).fit(fake).predict(b))
+    assert real > 0.35 and abs(shuffled - 5 / 30) < 0.08
+
+
+def test_steady_list():
+    w = pd.to_datetime(["2022-06-06", "2022-06-13", "2022-06-20"])
+    p = pd.DataFrame({"week": np.repeat(w, 3), "district": list("ABC") * 3})
+    s = np.array([.9, .5, .4,   .9, .5, .55,   .9, .1, .8])
+    c = models.steady_list(p, s, 2, margin=.1).reshape(3, 3)
+    assert c.tolist() == [[1, 1, 0], [1, 1, 0], [1, 0, 1]]      # small lead ignored, big lead accepted
+    assert models.weekly_changes(p, c.ravel()).tolist() == [0, 1]
+    free = models.steady_list(p, s, 2, margin=0)
+    assert (free == ev.top_k(s, p.week, 2)).all()
+
+
+def test_lock_opens_once(tmp_path):
+    rec = tmp_path / "results/opened.json"
+    git = lambda *a: "abc" if a[0] == "rev-parse" else ""
+    testlock.open_test(rec, git)
+    with pytest.raises(testlock.TestLocked):
+        testlock.open_test(rec, git)
+
+
+@pytest.mark.parametrize("bad", ["rev-parse", "status", "diff"])
+def test_lock_refuses_untagged_dirty_or_changed_code(tmp_path, bad):
+    def git(*a):
+        if a[0] == bad == "rev-parse":
+            raise subprocess.CalledProcessError(1, "git")
+        return "something" if a[0] in (bad, "rev-parse") else ""
+    with pytest.raises(testlock.TestLocked):
+        testlock.open_test(tmp_path / "r.json", git)
+    assert not (tmp_path / "r.json").exists()

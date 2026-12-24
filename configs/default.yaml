@@ -1,0 +1,21 @@
+# Every study choice lives here. Fixed before results; changes are logged in the README.
+seed: 20261224
+data_dir: data            # relative to the project, or an absolute path (e.g. D:/sailab)
+years: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]
+season_months: [6, 7, 8, 9]
+bbox: [60.5, 23.5, 77.5, 37.2]   # lon_min, lat_min, lon_max, lat_max
+horizon_days: 7
+split:
+  train: [2016, 2017, 2018, 2019, 2021, 2022]   # 2020 has no archived rain forecast
+  tune: [2023]
+  calibrate: [2024]
+  test: [2025, 2026]
+budget: {primary: 5, sensitivity: [3, 10]}
+sources:
+  groundsource:
+    url: https://zenodo.org/api/records/24553440/files/groundsource.parquet/content
+    record: https://zenodo.org/api/records/24553440
+    bytes: 438367476
+  boundaries: {hdx_package: cod-ab-pak, resource: pak_admin_boundaries.geojson.zip}
+  river: https://storage.googleapis.com/flood-forecasting/hydrologic_predictions/distributed_model_2026_11
+  rain: https://data.chc.ucsb.edu/products/CHIRPS-GEFS/v3
