@@ -10,7 +10,7 @@ split:
   tune: [2023]
   calibrate: [2024]
   test: [2025, 2026]
-budget: {primary: 5, sensitivity: [3, 10]}
+budget: {primary: 5, sensitivity: [3, 10, 20]}   # 20 added after the label count, before any model ran
 sources:
   groundsource:
     url: https://zenodo.org/api/records/24553440/files/groundsource.parquet/content

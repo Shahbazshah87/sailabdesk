@@ -44,7 +44,7 @@ class Logistic:
     def __init__(self, features, C):
         self.features = features
         self.m = make_pipeline(SimpleImputer(strategy="median", keep_empty_features=True), StandardScaler(),
-                               LogisticRegression(C=C, max_iter=3000))
+                               LogisticRegression(alpha=1 / C, max_iter=3000))
 
     def _x(self, p):
         x = p[self.features].astype(float).copy()
@@ -98,7 +98,7 @@ class Platt:
         return np.log(s / (1 - s)).reshape(-1, 1)
 
     def fit(self, score, y):
-        self.m = LogisticRegression(C=1e6).fit(self._z(score), y)
+        self.m = LogisticRegression(alpha=1e-6).fit(self._z(score), y)
         return self
 
     def predict(self, score):

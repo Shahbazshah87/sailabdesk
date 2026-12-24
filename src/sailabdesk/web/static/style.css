@@ -37,6 +37,7 @@ button.primary { background: var(--q3); border-color: var(--q3); color: var(--su
 .filters label { display: grid; font-size: 14px; color: var(--ink2); }
 .filters select, .filters input { color: var(--ink); font-size: 16px; }
 .filters input[type=number] { width: 9ch; }
+.pair { display: flex; gap: 8px; }
 .filters .check { display: flex; gap: 8px; align-items: center; min-height: 36px; color: var(--ink); }
 #summary { margin: 0 0 16px; color: var(--ink2); min-height: 1.5em; }
 .columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); gap: 16px; align-items: start; }
@@ -45,12 +46,16 @@ button.primary { background: var(--q3); border-color: var(--q3); color: var(--su
 #map path { stroke: var(--surface); stroke-width: 1.2; cursor: pointer; }
 #map path.pick { stroke: var(--ink); stroke-width: 3; }
 #map path:hover, #map path:focus-visible { filter: brightness(1.12); stroke: var(--ink); stroke-width: 2; outline: none; }
-#map circle { fill: var(--s2); stroke: var(--surface); stroke-width: 2; pointer-events: none; }
+#dots { pointer-events: none; }
+#map .flood { fill: var(--s2); stroke: var(--surface); stroke-width: 2; }
+#map .rank { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
+#map .hit { stroke: var(--s2); stroke-width: 5; }
+#map text { fill: var(--ink); font-size: 17px; font-weight: 600; }
 #legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 12px; font-size: 13px; color: var(--ink2); }
 #legend span { display: inline-flex; align-items: center; gap: 6px; }
 #legend i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
 #legend i.dot { border-radius: 50%; background: var(--s2); width: 10px; height: 10px; }
-#legend i.box { border: 2px solid var(--ink); }
+#legend i.box { width: 18px; height: 18px; border: 2px solid var(--ink); border-radius: 50%; font: 600 11px/14px system-ui; text-align: center; color: var(--ink); }
 #list { list-style: none; margin: 0; padding: 0; }
 #list li { border-top: 1px solid var(--grid); padding: 12px 0; }
 #list li:first-child { border: 0; padding-top: 0; }

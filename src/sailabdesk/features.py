@@ -127,7 +127,7 @@ def build(cfg, include_test=False):
         panel = panel.merge(f, on=key, how="left", validate="one_to_one")
     panel = panel.merge(d[["district", "name", "province", "area_km2"]], on="district", validate="many_to_one")
     panel["log_area"] = np.log(panel.area_km2)
-    panel["week_of_season"] = (panel.week.dt.dayofyear - 152) // 7
+    panel["week_of_season"] = (panel.week.dt.day_of_year - 152) // 7
     panel["flooded"] = (panel.records > 0).astype(int)
     split = {y: s for s, ys in cfg["split"].items() for y in ys}
     panel["split"] = panel.week.dt.year.map(split).fillna("unused")

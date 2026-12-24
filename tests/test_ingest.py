@@ -21,6 +21,7 @@ def test_partial_rain_reader_matches_rasterio(tmp_path):
     blob = path.read_bytes()
 
     def fake_get(url, ranges):
+        ranges = [(len(blob) - b, len(blob) - 1) if a == "" else (a, b) for a, b in ranges]
         parts = [(a, blob[a:b + 1]) for a, b in ranges]
         if len(parts) == 1:
             a, c = parts[0]

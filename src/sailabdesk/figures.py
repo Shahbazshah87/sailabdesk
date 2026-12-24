@@ -1,0 +1,121 @@
+"""Figures for the README and the results page of the website."""
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+from .config import ROOT
+
+INK, INK2, GRID, BLUE, ORANGE = "#191919", "#666666", "#e7e7e7", "#257de0", "#f47230"
+MAIN = ["Usual districts", "Last week's floods", "Highest forecast", "Logistic regression", "LightGBM"]
+PARTS = ["LightGBM, history only", "LightGBM, no rain data", "LightGBM, no river data", "LightGBM"]
+
+
+def _axes(w=7.6, h=3.4):
+    plt.rcParams.update({"font.family": ["Segoe UI", "DejaVu Sans"], "font.size": 10})
+    fig, ax = plt.subplots(figsize=(w, h), layout="constrained")
+    for s in ("top", "right", "left"):
+        ax.spines[s].set_visible(False)
+    ax.spines["bottom"].set_color("#c2c2c2")
+    ax.tick_params(colors=INK2, length=0)
+    return fig, ax
+
+
+def _period(stage):
+    return "2025–2026 (test years)" if stage == "test" else "2024 (validation year)"
+
+
+def draw(r, stage):
+    out = ROOT / "figures"
+    out.mkdir(exist_ok=True)
+    cov = r["coverage"]["5"]
+    for name, methods, title in (("coverage", MAIN, "Flooded district-weeks covered with five slots"),
+                                 ("inputs", PARTS, "What each data source adds, five slots")):
+        fig, ax = _axes(h=0.5 * len(methods) + 1.3)
+        for i, m in enumerate(methods[::-1]):
+            c = cov[m]
+            ax.barh(i, 100 * c["value"], height=0.55, color=BLUE, zorder=2)
+            ax.plot([100 * c["low"], 100 * c["high"]], [i, i], color=INK, lw=1.3, zorder=3)
+            ax.annotate(f"{100 * c['value']:.1f}%", (100 * c["high"], i), xytext=(6, 0), textcoords="offset points", va="center", color=INK)
+        best = 100 * cov["Best possible"]["value"]
+        ax.axvline(best, color=ORANGE, lw=2)
+        ax.annotate("best possible", (best, len(methods) - 0.45), xytext=(-5, 0), textcoords="offset points", ha="right", color=INK2)
+        ax.set_yticks(range(len(methods)), methods[::-1], color=INK)
+        ax.set_xlim(0, best * 1.08)
+        ax.set_ylim(-0.6, len(methods) - 0.2)
+        ax.xaxis.grid(True, color=GRID, zorder=0)
+        ax.xaxis.set_major_formatter("{x:.0f}%")
+        ax.set_title(f"{title}, {_period(stage)}", loc="left", color=INK, fontsize=11)
+        fig.savefig(out / f"{stage}_{name}.png", dpi=170)
+        plt.close(fig)
+
+    fig, ax = _axes(h=3.8)
+    ks = sorted(r["coverage"], key=int)
+    ends = []
+    for m, color in (("LightGBM", BLUE), ("Usual districts", ORANGE), ("Best possible", INK2)):
+        y = [100 * r["coverage"][k][m]["value"] for k in ks]
+        ax.plot([int(k) for k in ks], y, color=color, lw=2, marker="o", ms=6, mec="white", mew=1.5)
+        ends.append((y[-1], m))
+    for y, m in ends:
+        ax.annotate(m, (int(ks[-1]), y), xytext=(8, 0), textcoords="offset points", va="center", color=INK)
+    ax.set_xlim(0, int(ks[-1]) * 1.28)
+    ax.set_ylim(0)
+    ax.set_xticks([int(k) for k in ks])
+    ax.set_xlabel("Districts that can be helped each week", color=INK2)
+    ax.yaxis.grid(True, color=GRID)
+    ax.yaxis.set_major_formatter("{x:.0f}%")
+    ax.set_title(f"More slots cover more floods, {_period(stage)}", loc="left", color=INK, fontsize=11)
+    fig.savefig(out / f"{stage}_slots.png", dpi=170)
+    plt.close(fig)
+
+
+def _pc(c):
+    return f"{100 * c['value']:.1f}%"
+
+
+def _ci(c, unit="%"):
+    return f"{100 * c['low']:.1f} to {100 * c['high']:.1f}{unit}"
+
+
+def site_results(r, stage):
+    """Tables and plain sentences for the website, generated from the result file."""
+    cov = r["coverage"]["5"]
+    hits = {m: cov[m]["value"] * r["flooded_district_weeks"] / r["weeks"] for m in MAIN}
+    test = stage == "test"
+    says = {True: "supported", False: "not supported"}
+    v = r.get("verdicts")
+    h3 = r["H3"]
+    rows = [["H1: LightGBM covers more than the usual districts", f"{100 * r['H1']['value']:+.1f} points", _ci(r["H1"], " points")],
+            ["H2: river forecasts add coverage", f"{100 * r['H2']['value']:+.1f} points", _ci(r["H2"], " points")],
+            ["H3: a steadier list, fewer changes", _pc(h3["fewer_changes"]) + " fewer", _ci(h3["fewer_changes"])],
+            ["H3: a steadier list, coverage change", f"{100 * h3['coverage_change']['value']:+.1f} points", _ci(h3["coverage_change"], " points")]]
+    if v:
+        for q, h in zip(rows, ("H1", "H2", "H3", "H3")):
+            q.append(says[v[h]])
+    return {
+        "title": f"Results for {_period(stage)}",
+        "intro": [
+            f"In these {r['weeks']} monsoon weeks, news reported {r['flooded_district_weeks']} flooded district-weeks. "
+            f"With five slots a week, the usual districts put {hits['Usual districts']:.1f} of the five on a district that flooded; LightGBM put {hits['LightGBM']:.1f}.",
+            "The model had never seen these years." if test else
+            "These are validation results. The test years, 2025 and 2026, have not been opened, so treat the numbers as provisional."],
+        "tables": [
+            {"title": "Share of flooded district-weeks covered with five slots", "bars": [{"name": m, **cov[m]} for m in MAIN],
+             "head": ["Method", "Covered", "95% interval", "Slots that hit, out of 5"],
+             "rows": [[m, _pc(cov[m]), _ci(cov[m]), f"{hits[m]:.1f}"] for m in MAIN],
+             "note": f"Floods often hit far more than five districts at once, so the most any list could cover is {_pc(cov['Best possible'])}."},
+            {"title": "Hypotheses, written down before the test years were opened",
+             "head": ["Hypothesis", "Difference", "95% interval"] + (["Verdict"] if v else []), "rows": rows},
+            {"title": "Who is served", "head": ["Districts by past news reports", "Flooded district-weeks", "Usual districts covered", "LightGBM covered"],
+             "rows": [[g.capitalize(), x["flooded"], f"{100 * x['Usual districts']:.1f}%", f"{100 * x['LightGBM']:.1f}%"] for g, x in r["by_past_reports"].items()],
+             "note": "Remote districts get less news coverage, so their floods are under-counted and a list trained on news can overlook them."}],
+        "sections": [
+            {"title": "Limits", "items": [
+                "Floods are taken from news reports. Google's own review found about 60% had both the place and the date exactly right.",
+                "A district without a report may still have flooded.",
+                "The river forecasts were re-run after the fact by Google's current model, which may flatter them.",
+                "This is a study of past weeks. It must not be used to decide on real evacuations or relief."]},
+            {"title": "Data and licences", "items": [
+                "Flood reports: Groundsource, Google Research, CC BY 4.0.", "River forecasts: Google flood forecasting reforecast, CC BY 4.0.",
+                "Rain forecasts: CHIRPS-GEFS v3, Climate Hazards Center, UC Santa Barbara, public domain and CC BY 4.0.",
+                "District boundaries: UN OCHA, CC BY-IGO. Karachi's city districts are merged. Boundaries imply no position on the status of any territory."]}]}

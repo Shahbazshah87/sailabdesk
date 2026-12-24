@@ -83,10 +83,18 @@ function draw() {
     p.classList.toggle("pick", pick.has(p.id));
   });
   document.querySelectorAll("#map path.pick").forEach((p) => p.parentNode.append(p));   // outlines on top
-  $("#dots").replaceChildren(...(show ? rows.filter((x) => x.reports).map((x) => {
-    const b = document.getElementById(x.id).getBBox();
-    return svg("circle", { cx: b.x + b.width / 2, cy: b.y + b.height / 2, r: 8 });
-  }) : []));
+  const centre = (id) => { const b = document.getElementById(id).getBBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+  const marks = show ? rows.filter((x) => x.reports && !pick.has(x.id)).map((x) => {
+    const c = centre(x.id);
+    return svg("circle", { cx: c.x, cy: c.y, r: 7, class: "flood" });
+  }) : [];
+  [...top].reverse().forEach((x) => {                  // rank 1 drawn last, on top
+    const c = centre(x.id), g = svg("g");
+    g.append(svg("circle", { cx: c.x, cy: c.y, r: 14, class: show && x.reports ? "rank hit" : "rank" }),
+      svg("text", { x: c.x, y: c.y + 6, "text-anchor": "middle" }, top.indexOf(x) + 1));
+    marks.push(g);
+  });
+  $("#dots").replaceChildren(...marks);
   $("#dotkey").hidden = !show;
   const base = `Slots for ${k} of ${rows.length} districts, for the week after ${nice($("#week").value)}.`;
   if (show) {
@@ -170,9 +178,9 @@ function river(r) {
   const X = (d) => L + (W - L - R) * d / last, Y = (v) => H - B - (H - T - B) * v / max;
   const s = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart", role: "img", style: "width:100%;max-width:480px",
     "aria-label": `Forecast river flow peaks at ${num(Math.max(...vals))} cubic metres per second; the usual flood level is ${num(r.flood)}.` });
-  for (let i = 0; i <= 3; i++) {
-    const v = max / 1.12 * i / 3;
-    s.append(svg("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: "var(--grid)" }), svg("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end" }, Math.round(v).toLocaleString("en")));
+  const rough = max / 3.5, unit = 10 ** Math.floor(Math.log10(rough)), step = [1, 2, 5, 10].find((m) => m * unit >= rough) * unit;
+  for (let v = 0; v <= max; v += step) {
+    s.append(svg("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: "var(--grid)" }), svg("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end" }, (+v.toPrecision(6)).toLocaleString("en")));
   }
   [0, 5, last].forEach((d) => s.append(svg("text", { x: X(d), y: H - 14, "text-anchor": "middle" }, d === 0 ? "today" : `day ${d}`)));
   for (const [v, t] of [[r.flood, "2-year flood"], [r.severe, "20-year flood"]]) {
@@ -292,7 +300,7 @@ document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click
   }
   map.append(shapes, dots);
   $("#legend").append(...LEVELS.map((l) => el("span", {}, el("i", { style: `background:var(${l[1]})` }), l[2])),
-    el("span", {}, el("i", { class: "box" }), "suggested"), el("span", { id: "dotkey", hidden: true }, el("i", { class: "dot" }), "flood reported"));
+    el("span", {}, el("i", { class: "box" }, "1"), "suggested, by rank"), el("span", { id: "dotkey", hidden: true }, el("i", { class: "dot" }), "flood reported"));
   const years = [...new Set(site.weeks.map((w) => w.week.slice(0, 4)))];
   $("#year").append(...years.map((y) => el("option", {}, y)));
   const fill = () => $("#week").replaceChildren(...site.weeks.filter((w) => w.week.startsWith($("#year").value)).map((w) => el("option", { value: w.week }, nice(w.week))));

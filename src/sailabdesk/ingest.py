@@ -269,13 +269,13 @@ def rain_grid(cfg, days, date, get=http.get):
     """Forecast rain total (mm) for the `days` days starting on the issue date."""
     rows, cols, _, _ = rain_axes(cfg)
     url = f"{cfg['sources']['rain']}/{days:02d}_day/global/data/{date:%Y}/c3g_{date:%Y.%m.%d}.tif"
-    head = get(url, [(0, 7)])
-    size = int(head.headers["Content-Range"].split("/")[1])
-    magic, ifd = struct.unpack("<4sI", head.content)
-    if magic != b"II*\0":
-        raise RuntimeError(f"not a little-endian TIFF: {url}")
-    start = min(ifd, size - 20000)
-    offsets, sizes = tiff_strips(get(url, [(start, size - 1)]).content, start, ifd)
+    r = get(url, [(0, 7), ("", 20000)])      # header, plus the directory in the last 20 KB
+    parts = byte_ranges(r)
+    start = max(parts)
+    magic, ifd = struct.unpack("<4sI", parts[0])
+    if magic != b"II*\0" or ifd < start:
+        raise RuntimeError(f"unexpected TIFF structure: {url}")
+    offsets, sizes = tiff_strips(parts[start], start, ifd)
     need = int(cols[-1] + 1) * 4
     cap = need + need // 128 + 2            # worst-case PackBits expansion
     spans = [(int(offsets[r]), int(offsets[r] + min(sizes[r], cap)) - 1) for r in rows]
@@ -295,7 +295,10 @@ def rain_forecasts(cfg, log=print):
         p = outdir / f"{n:02d}_{d:%Y%m%d}.npy"
         if not p.exists():
             try:
-                np.save(p, rain_grid(cfg, n, d))
+                tmp = p.with_suffix(".tmp")
+                with tmp.open("wb") as fh:
+                    np.save(fh, rain_grid(cfg, n, d))
+                tmp.replace(p)
             except FileNotFoundError:
                 with lock:
                     missing.append(p.stem)

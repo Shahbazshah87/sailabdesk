@@ -20,7 +20,7 @@ def _session():
 
 
 def get(url, ranges=None, timeout=90, tries=7):
-    """GET bytes. `ranges` is a list of inclusive (start, end) byte pairs."""
+    """GET bytes. `ranges` lists inclusive (start, end) pairs; ("", n) means the last n bytes."""
     headers = {}
     if ranges:
         headers["Range"] = "bytes=" + ",".join(f"{a}-{b}" for a, b in ranges)

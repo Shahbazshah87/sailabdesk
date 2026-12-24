@@ -83,10 +83,11 @@ def write(cfg, panel, model, results, stage):
     d = labels.districts(cfg)
     paths, box = _svg(d.geometry.to_numpy())
     outlook = river_outlook(cfg, d)
+    contrib = pd.concat([model.models[y][0].contributions(g) for y, g in panel.groupby(panel.week.dt.year)])
     weeks = []
     for week, g in panel.groupby("week"):
         p = model(g, week.year)
-        why = model.models[week.year][0].contributions(g)
+        why = contrib.loc[g.index]
         rows = []
         for j, (_, r) in enumerate(g.iterrows()):
             top = why.iloc[j].sort_values(key=np.abs, ascending=False).head(4)
