@@ -48,7 +48,7 @@ def main():
         from sailabdesk.web.app import create_app
         uvicorn.run(create_app(), host="127.0.0.1", port=8000)
         return
-    from sailabdesk import figures, study
+    from sailabdesk import figures, report, study
     cfg = config.load()
     download(cfg)
     if a.test:
@@ -59,6 +59,7 @@ def main():
         stage = "validation"
         quality(cfg, panel)
     figures.draw(r, stage)
+    report.update_readme(r, stage)
     study.make_site(cfg, panel, settings, fitted, figures.site_results(r, stage), stage)
     print(json.dumps({k: r[k] for k in ("H1", "H2", "H3")}, indent=1))
 
