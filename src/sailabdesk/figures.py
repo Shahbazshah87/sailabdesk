@@ -3,6 +3,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.ticker import MaxNLocator
 
 from .config import ROOT
 
@@ -36,12 +37,14 @@ def draw(r, stage):
             c = cov[m]
             ax.barh(i, 100 * c["value"], height=0.55, color=BLUE, zorder=2)
             ax.plot([100 * c["low"], 100 * c["high"]], [i, i], color=INK, lw=1.3, zorder=3)
-            ax.annotate(f"{100 * c['value']:.1f}%", (100 * c["high"], i), xytext=(6, 0), textcoords="offset points", va="center", color=INK)
+            ax.annotate(f"{100 * c['value']:.1f}%", (100 * c["high"], i), xytext=(6, 0), textcoords="offset points", va="center", color=INK, zorder=4,
+                        bbox={"fc": "white", "ec": "none", "pad": 1})
         best = 100 * cov["Best possible"]["value"]
         ax.axvline(best, color=ORANGE, lw=2)
         ax.annotate("best possible", (best, len(methods) - 0.45), xytext=(-5, 0), textcoords="offset points", ha="right", color=INK2)
         ax.set_yticks(range(len(methods)), methods[::-1], color=INK)
-        ax.set_xlim(0, best * 1.08)
+        ax.set_xlim(0, max(best, *(100 * cov[m]["high"] for m in methods)) * 1.12)
+        ax.xaxis.set_major_locator(MaxNLocator(7, integer=True, steps=[1, 2, 5, 10]))
         ax.set_ylim(-0.6, len(methods) - 0.2)
         ax.xaxis.grid(True, color=GRID, zorder=0)
         ax.xaxis.set_major_formatter("{x:.0f}%")
