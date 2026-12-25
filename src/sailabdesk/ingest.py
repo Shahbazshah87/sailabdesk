@@ -42,6 +42,17 @@ def boundaries(cfg):
     return out
 
 
+def river_lines(cfg):
+    """Natural Earth river lines, used only to draw the website map."""
+    out = cfg["data_dir"] / "raw/ne_10m_rivers.geojson"
+    if not out.exists():
+        blob = http.get(cfg["sources"]["rivers"]).content
+        if len(json.loads(blob)["features"]) < 1000:
+            raise RuntimeError("river file is incomplete")
+        out.write_bytes(blob)
+    return out
+
+
 def population_grid(cfg):
     out = cfg["data_dir"] / "raw/population_2022_1km.tif"
     if not out.exists():

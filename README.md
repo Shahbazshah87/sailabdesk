@@ -6,7 +6,7 @@
 
 It has three parts: a data pipeline that runs on an ordinary laptop, a pre-registered study of whether the ranking beats simply choosing the usual districts, and a website that replays past weeks.
 
-![The weekly desk: the season drawn as a river, the district map and the suggested list](figures/website.png)
+![The weekly desk: a map of flood chance by district, the five suggested districts and the season week by week](figures/website.png)
 
 *The week after 18 August 2025. Three of the five suggested districts had a reported flood, which is the average over the test; the usual five got four that week.*
 
@@ -27,11 +27,11 @@ So neither list is simply better. The choice depends on whether the aim is to re
 <!-- results:start -->
 ## Results for 2025–2026 (test years)
 
-In these 26 monsoon weeks, news reported 940 flooded district-weeks. With five slots a week, the usual districts put 2.5 of the five on a district that flooded; LightGBM put 3.0.
+The model beat the usual districts by a small but clear margin, and river forecasts helped a little. It reached fewer people, because the usual list is five big cities. Letting the forecast choose the weeks looked better, but was not proven.
+
+In these 26 monsoon weeks, news reported 940 flooded district-weeks. A slot is one district helped for one week. With five slots a week, the usual districts put 2.5 of the five on a district that flooded. The model, LightGBM, put 3.0.
 
 The model had never seen these years. The flood records end on 1 August 2026, so 2026 counts only the eight weeks up to the one starting on 20 July.
-
-In short: the model beat the usual districts by a small but clear margin, and river forecasts helped a little. It reached fewer people, because the usual list is five big cities. Letting the forecast choose the weeks looked better, but was not proven.
 
 ![Share of flooded district-weeks covered by each method](figures/test_coverage.png)
 
@@ -118,7 +118,7 @@ uv run python scripts/run_all.py --export   # read-only copy of the website in d
 uv run python scripts/run_all.py --smoke    # tests on made-up data, no download
 ```
 
-On Windows, once the website data has been built, you can also double-click `start_website.bat`. The website's colours and stars come from ajrak, the block-printed cloth of Sindh. The site is in English and Urdu, except the results page, which is in English only. In the exported copy, decisions stay in the visitor's own browser and the what-if sliders are switched off.
+On Windows, once the website data has been built, you can also double-click `start_website.bat`. The website is laid out like a printed flood bulletin with a survey map. The site is in English and Urdu, except the results page, which is in English only. In the exported copy, decisions stay in the visitor's own browser and the what-if sliders are switched off.
 
 To repeat the test from scratch, run `git checkout prereg` first and then `--test`. `--test` opens the test years. It works once: see [the rules](#rules-fixed-before-the-test-years-were-opened).
 
@@ -199,11 +199,12 @@ What was already known about 2025 and 2026 at that point, from checking that the
 | [Google Runoff Reanalysis and Reforecast](https://sites.research.google/gr/floodforecasting/resources/), 2026 model | River forecasts | CC BY 4.0 |
 | [CHIRPS-GEFS v3](https://data.chc.ucsb.edu/products/CHIRPS-GEFS/v3/), Climate Hazards Center, UC Santa Barbara | Rain forecasts | Public domain, CC BY 4.0 |
 | [WorldPop 2022](https://data.humdata.org/dataset/worldpop-population-counts-2015-2030-pak), 1 km | Scoring by people reached | CC BY |
+| [Natural Earth](https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-rivers-lake-centerlines/) 5.1.2, rivers | Drawn on the website map only | Public domain |
 | [Pakistan boundaries](https://data.humdata.org/dataset/cod-ab-pak), UN OCHA | District shapes | CC BY-IGO |
 
 The global river archive is about 170 GB uncompressed. The pipeline finds the 84 blocks that hold Pakistan's main rivers, keeps the Mondays it needs, and drops the rest. For rain it reads only the needed rows from each 60 MB file. No data is stored in this repository.
 
-The website includes two fonts, Anek Latin and Noto Nastaliq Urdu, under the SIL Open Font License. Their licence texts are in `src/sailabdesk/web/static/fonts`.
+The website includes two fonts, Libre Franklin and Noto Nastaliq Urdu, under the SIL Open Font License. Their licence texts are in `src/sailabdesk/web/static/fonts`.
 
 ## Limits
 

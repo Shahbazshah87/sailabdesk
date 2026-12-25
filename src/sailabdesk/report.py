@@ -4,6 +4,7 @@ import re
 
 from .config import ROOT
 from .figures import draw, site_results
+from .publish import basemap
 
 
 def _table(t):
@@ -27,7 +28,7 @@ def update_readme(r, stage, path=ROOT / "README.md"):
 
 
 def rewrite(cfg, stage):
-    """Redraw figures and text from the saved results. Nothing is computed again."""
+    """Redraw figures, map and text from the saved results. No model runs again."""
     r = json.loads((ROOT / f"results/{stage}.json").read_text(encoding="utf-8"))
     draw(r, stage)
     update_readme(r, stage)
@@ -35,4 +36,4 @@ def rewrite(cfg, stage):
     site = json.loads(f.read_text(encoding="utf-8"))
     if site["stage"] != stage:
         raise RuntimeError(f"the website holds {site['stage']} data, not {stage}")
-    f.write_text(json.dumps(site | {"results": site_results(r, stage)}, ensure_ascii=False), encoding="utf-8")
+    f.write_text(json.dumps(site | basemap(cfg) | {"results": site_results(r, stage)}, ensure_ascii=False), encoding="utf-8")

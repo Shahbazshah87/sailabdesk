@@ -1,10 +1,17 @@
 "use strict";
 const $ = (s) => document.querySelector(s);
 const SVG = "http://www.w3.org/2000/svg";
-const LEVELS = [[0.02, "--q0", "under 2%"], [0.05, "--q1", "2–5%"], [0.15, "--q2", "5–15%"], [0.3, "--q3", "15–30%"], [2, "--q4", "30% or more"]];
+const LEVELS = [[0.02, "--q0", "under 2%"], [0.05, "--q1", "2–5%"], [0.15, "--q2", "5–15%"], [0.3, "--q3", "15–30%"], [0.5, "--q4", "30–50%"], [2, "--q5", "50% or more"]];
 let site, rows = [], byId = {}, log = [], year = "";
-const names = {}, provinces = {}, english = {};
+const names = {}, provinces = {}, english = {}, paths = {};
 let chosen = null, server = true, loadNo = 0;
+
+// Names on the map: text, longitude, latitude, and the narrowest map (in pixels) that shows it.
+const PROVINCES = [["Balochistan", 65.2, 27.75, 0], ["Sindh", 68.95, 26.15, 0], ["Punjab", 72.45, 30.75, 0], ["Khyber Pakhtunkhwa", 71.35, 35.3, 520], ["Gilgit Baltistan", 74.9, 35.75, 520]];
+const OUTSIDE = [["Afghanistan", 64.2, 30.5, 0], ["Iran", 61.35, 27.7, 0], ["India", 73.7, 26.4, 0]];
+const CITIES = [["Karachi", 67.01, 24.86, 0], ["Lahore", 74.34, 31.55, 0], ["Islamabad", 73.05, 33.69, 0], ["Quetta", 67.0, 30.19, 0], ["Peshawar", 71.57, 34.01, 0], ["Multan", 71.47, 30.2, 420],
+  ["Hyderabad", 68.37, 25.39, 420], ["Sukkur", 68.86, 27.7, 420], ["Gwadar", 62.33, 25.13, 420], ["Gilgit", 74.31, 35.92, 420], ["D. I. Khan", 70.9, 31.83, 520], ["Khuzdar", 66.61, 27.81, 520], ["Chitral", 71.79, 35.85, 520]];
+const WATER = [["Arabian Sea", 64.5, 24.55, 0, 0], ["Indus", 70.42, 29.6, 520, -52], ["Sutlej", 72.45, 29.62, 520, -24], ["Chenab", 72.35, 31.45, 520, -47], ["Ravi", 73.1, 30.98, 620, -32]];
 
 // English is the key; Urdu comes from ur.js. {name} parts are filled in afterwards.
 let lang = "en";
@@ -28,20 +35,15 @@ function svg(tag, attrs = {}, text) {
   if (text != null) n.textContent = text;
   return n;
 }
-// The eight-pointed ajrak star marks ranks, hits and slots.
-const STAR = "M0-13 3.9-9.2H9.2V-3.9L13 0 9.2 3.9V9.2H3.9L0 13-3.9 9.2H-9.2V3.9L-13 0-9.2-3.9V-9.2H-3.9z";
-function star(on, text) {
-  const size = text == null ? 18 : 38, s = svg("svg", { viewBox: "-14 -14 28 28", width: size, height: size, class: on ? "star on" : "star", "aria-hidden": "true" });
-  s.append(svg("path", { d: STAR }));
-  if (text != null) s.append(svg("text", { y: 4.4 }, text));
-  return s;
-}
 // Keeps "96%" and "2–5%" in reading order inside right-to-left text.
 const ltr = (t) => (lang === "ur" && /^[\d.–%]+$/.test(t) ? `\u2066${t}\u2069` : t);
 const pct = (p) => ltr((p < 0.01 ? T("under 1%") : Math.round(p * 100) + "%"));
 const num = (v) => (v == null ? T("no data") : v.toLocaleString("en", { maximumFractionDigits: 1 }));
 const mm = (v) => (v == null ? T("no data") : T("{v} mm", { v: num(v) }));
-const nice = (iso) => new Date(iso + "T00:00").toLocaleDateString(lang === "ur" ? "ur-PK-u-nu-latn" : "en-GB", { day: "numeric", month: "long", year: "numeric" });
+const date = (iso, days, o) => { const d = new Date(iso + "T00:00"); d.setDate(d.getDate() + days); return [new Intl.DateTimeFormat(lang === "ur" ? "ur-PK-u-nu-latn" : "en-GB", o), d]; };
+const nice = (iso) => { const [f, d] = date(iso, 0, { day: "numeric", month: "long", year: "numeric" }); return f.format(d); };
+// Decisions are made on a Monday and cover Tuesday to the next Monday.
+const span = (iso, o = {}) => { const [f, a] = date(iso, 1, { day: "numeric", month: "long", ...o }), [, b] = date(iso, site.horizon); return f.formatRange(a, b).replace(/(\d+)\s*–\s*(\d+)/, lang === "ur" ? "\u2066$1–$2\u2069" : "$1–$2"); };
 const colour = (p) => `var(${LEVELS.find((l) => p < l[0])[1]})`;
 const slots = () => Math.min(30, Math.max(1, Math.round(+$("#slots").value) || site.slots));
 const ranked = () => [...rows].sort((a, b) => b.p - a.p || (a.id < b.id ? -1 : 1));
@@ -77,57 +79,97 @@ async function save(d) {
 }
 
 // ----------------------------------------------------------------------- desk
+const weekBox = $("#week"), yearBox = $("#year");
 async function loadWeek() {
-  const mine = ++loadNo, week = $("#week").value;
-  $("#map").style.opacity = 0.5;
+  const mine = ++loadNo, week = weekBox.value;
   const r = await fetch(`data/week-${week}.json`);
   if (mine !== loadNo) return;                       // a newer choice was made meanwhile
   if (!r.ok) { $("#summary").textContent = T("This week could not be loaded. Restart the website and try again."); return; }
   rows = await r.json();
   rows.forEach((x) => { x.province = provinces[x.id]; });
   byId = Object.fromEntries(rows.map((x) => [x.id, x]));
-  $("#map").style.opacity = 1;
-  $("#prev").disabled = $("#week").selectedIndex === 0;
-  $("#next").disabled = $("#week").selectedIndex === $("#week").options.length - 1;
+  $("#prev").disabled = weekBox.selectedIndex === 0;
+  $("#next").disabled = weekBox.selectedIndex === weekBox.options.length - 1;
   draw();
 }
 
-// The headline is a sentence with two controls inside it.
-const stepper = document.querySelector(".stepper"), weekBox = $("#week");
-function ask() {
-  const bits = T("Help {k} districts in the week after {d}", { k: "\u0001", d: "\u0002" }).split(/([\u0001\u0002])/);
-  $("#ask").replaceChildren(...bits.map((b) => (b === "\u0001" ? stepper : b === "\u0002" ? weekBox : b)));
-}
-
 function draw() {
-  const k = slots(), top = ranked().slice(0, k), pick = new Set(top.map((x) => x.id)), show = $("#reveal").checked;
-  document.querySelectorAll("#map path[id]").forEach((p) => { p.style.fill = colour(byId[p.id].p); });
-  const centre = (id) => { const b = document.getElementById(id).getBBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
-  const marks = show ? rows.filter((x) => x.reports && !pick.has(x.id)).map((x) => {
-    const c = centre(x.id);
-    return svg("circle", { cx: c.x, cy: c.y, r: 8, class: "flood" });
-  }) : [];
-  const at = apart(top.map((x) => centre(x.id)), 40);
-  at.forEach((c) => { if (Math.hypot(c.x - c.x0, c.y - c.y0) > 6) marks.push(svg("line", { x1: c.x0, y1: c.y0, x2: c.x, y2: c.y, class: "lead" })); });
-  at.forEach((c, i) => {
-    const g = svg("g", { transform: `translate(${c.x} ${c.y})` });
-    g.append(svg("path", { d: STAR, transform: "scale(1.5)", class: show && top[i].reports ? "rank hit" : "rank", "vector-effect": "non-scaling-stroke" }), svg("text", { y: 6.5, "text-anchor": "middle" }, i + 1));
-    marks.push(g);
-  });
-  $("#dots").replaceChildren(...marks);
-  $("#dotkey").hidden = $("#redkey").hidden = !show;
-  outcome(top, k, show);
-  const w = site.weeks.find((x) => x.week === weekBox.value), use = Math.min(30, w.planned);
-  $("#plan").replaceChildren(T("Forecast timing: use {n} of the season's {b} slots this week.", { n: w.planned, b: w.budget }), ...(use > 0 && use !== k
-    ? [el("button", { type: "button", onclick: () => { $("#slots").value = use; draw(); } }, T("Use {n}", { n: use }))] : []));
-  $("#less").disabled = k <= 1;
-  $("#more").disabled = k >= 30;
-  $("#list").replaceChildren(...top.map((x, i) => item(x, i)));
-  $("#list").classList.toggle("long", k > 6);
-  ribbon();
+  const k = slots(), top = ranked().slice(0, k), show = $("#reveal").checked, week = weekBox.value;
+  $("#title").textContent = T("Where to send help, {d}", { d: span(week, { year: "numeric" }) });
+  $("#issued").textContent = T("Uses only forecasts issued by Monday {d}.", { d: nice(week) });
+  $("#seasonhead").textContent = T("The {y} monsoon, week by week", { y: year });
+  map(top, show);
+  summary(top, k, show);
+  const w = site.weeks.find((x) => x.week === week), use = Math.min(30, w.planned);
+  $("#plan").replaceChildren(T("If help can be saved for worse weeks, the forecast would use {n} of the season's {b} places this week.", { n: w.planned, b: w.budget }), ...(use > 0 && use !== k
+    ? [" ", el("button", { type: "button", class: "link", onclick: () => { $("#slots").value = use; draw(); } }, T("Show {n}", { n: use }))] : []));
+  $("#list").replaceChildren(el("thead", {}, el("tr", {}, el("th", { class: "n" }, T("No.")), el("th", {}, T("District and main reason")), el("th", { class: "n" }, T("Chance")), show ? el("th", {}, T("Flood?")) : null, el("th", { class: "do" }, T("Decision")))),
+    el("tbody", {}, ...top.flatMap((x, i) => item(x, i, show))));
+  season();
   table();
   district(chosen || top[0].id, false);
 }
+
+// ------------------------------------------------------------------------ map
+// Text and lines keep the same size on screen, so everything is redrawn when the width changes.
+function map(top, show) {
+  const box = $("#map"), wide = box.clientWidth, [w, n, sx, sy] = site.map.proj, [, , W, H] = site.viewBox;
+  if (!wide) return;
+  let u = W / wide;
+  const pad = Math.max(28, 17 * u), full = W + 2 * pad;
+  u = full / wide;
+  box.setAttribute("viewBox", `${-pad} ${-pad} ${full} ${H + 2 * pad}`);
+  const X = (lon) => (lon - w) * sx, Y = (lat) => (n - lat) * sy, line = (c, x1, y1, x2, y2) => svg("line", { class: c, x1, y1, x2, y2, "stroke-width": u });
+  const under = box.querySelector(".under"), over = box.querySelector(".over");
+
+  // graticule, every four degrees
+  const deg = [], grid = [], small = 10.5 * u;
+  for (let lon = 64; lon <= 76; lon += 4) { grid.push(line("grid", X(lon), -pad, X(lon), H + pad)); deg.push(svg("text", { class: "deg halo", x: X(lon) + 3 * u, y: H + pad - 4 * u, "font-size": small, "stroke-width": 2.5 * u }, `${lon}°E`)); }
+  for (let lat = 24; lat <= 36; lat += 4) { grid.push(line("grid", -pad, Y(lat), W + pad, Y(lat))); deg.push(svg("text", { class: "deg halo", x: W + pad - 4 * u, y: Y(lat) - 3 * u, "text-anchor": "end", "font-size": small, "stroke-width": 2.5 * u }, `${lat}°N`)); }
+  under.replaceChildren(...grid);
+  box.querySelectorAll(".area").forEach((p) => { p.style.fill = colour(byId[p.id].p); p.setAttribute("stroke-width", 0.5 * u); });
+
+  const hatch = svg("pattern", { id: "hatch", patternUnits: "userSpaceOnUse", width: 5 * u, height: 5 * u, patternTransform: "rotate(45)" });
+  hatch.append(svg("rect", { width: 2.6 * u, height: 5 * u, fill: "#fff", opacity: 0.75 }), svg("rect", { x: 0.6 * u, width: 1.4 * u, height: 5 * u, fill: "var(--blue)" }));
+  over.replaceChildren(hatch,
+    ...(show ? rows.filter((x) => x.reports).map((x) => svg("path", { d: paths[x.id], fill: "url(#hatch)" })) : []),
+    ...site.map.rivers.map((r) => svg("path", { d: r.path, class: "river", "stroke-width": (r.name === "Indus" ? 2 : 1.1) * u })),
+    ...site.map.provinces.map((d) => svg("path", { d, class: "province", "stroke-width": 0.9 * u })),
+    svg("path", { class: "hi", "stroke-width": 2.2 * u }), ...deg);
+
+  // rank numbers first; a name is left out where it would cover one
+  const centre = (id) => { const b = document.getElementById(id).getBBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+  const at = apart(top.map((x) => centre(x.id)), 19 * u), taken = at.map((c) => [c.x - 10 * u, c.y - 10 * u, c.x + 10 * u, c.y + 10 * u]);
+  const name = (text, c, x, y, size, anchor = "middle", more = {}) => {
+    const words = (lang === "ur" && UR_PLACES[text]) || text, at = { x, y, "text-anchor": anchor, "font-size": size * u, ...more };
+    const t = svg("text", { class: `${c} halo`, "stroke-width": 2.8 * u, ...at }, words);
+    over.append(t);
+    const b = t.getBBox(), r = [b.x, b.y, b.x + b.width, b.y + b.height];
+    if (taken.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) { t.remove(); return false; }
+    taken.push(r);
+    over.append(svg("text", { class: c, ...at }, words));
+    return true;
+  };
+  for (const [t, lon, lat, min] of CITIES) {
+    if (wide < min) continue;
+    const x = X(lon), y = Y(lat) + 3.5 * u;
+    if (name(t, "city", x + 5 * u, y, 11, "start") || name(t, "city", x - 5 * u, y, 11, "end")) over.append(svg("circle", { cx: x, cy: Y(lat), r: 2 * u, fill: "#111" }));
+  }
+  for (const [t, lon, lat, min] of PROVINCES) if (wide >= min) name(t, "name", X(lon), Y(lat), wide < 520 ? 11 : 12.5);
+  for (const [t, lon, lat, min] of OUTSIDE) if (wide >= min) name(t, "out", X(lon), Y(lat), 12);
+  for (const [t, lon, lat, min, turn] of WATER) if (wide >= min) name(t, "water", X(lon), Y(lat), turn ? 11 : 12, "middle", turn && lang !== "ur" ? { transform: `rotate(${turn} ${X(lon)} ${Y(lat)})` } : {});
+
+  // scale bar
+  const km = (sy / 111.2) * 100, bx = -pad + 14 * u, by = H + pad - 16 * u;
+  over.append(...[0, 1].map((i) => svg("rect", { x: bx + i * km, y: by, width: km, height: 4 * u, fill: i ? "#fff" : "#111", stroke: "#111", "stroke-width": 0.8 * u })),
+    ...(wide < 520 ? [["0", 0], ["200 km", 2]] : [["0", 0], ["100", 1], ["200 km", 2]]).map(([t, i]) => svg("text", { x: bx + i * km, y: by - 4 * u, "text-anchor": i ? "middle" : "start", "font-size": small }, t)));
+
+  at.forEach((c) => { if (Math.hypot(c.x - c.x0, c.y - c.y0) > 6 * u) over.append(svg("line", { x1: c.x0, y1: c.y0, x2: c.x, y2: c.y, stroke: "#111", "stroke-width": 1.2 * u })); });
+  at.forEach((c, i) => over.append(svg("circle", { cx: c.x, cy: c.y, r: 9 * u, class: show && top[i].reports ? "rank hit" : "rank", "stroke-width": 1.2 * u }), svg("text", { x: c.x, y: c.y + 4 * u, "text-anchor": "middle", "font-size": 11.5 * u }, i + 1)));
+  $("#floodkey").hidden = !show;
+}
+const place = (id) => (names[id] === provinces[id] ? names[id] : `${names[id]}${lang === "ur" ? "،" : ","} ${provinces[id]}`);
+const outline = (id) => { const h = $("#map .hi"); if (h) h.setAttribute("d", paths[id] || ""); };
 
 // Push neighbouring marks apart so every rank stays readable.
 function apart(points, gap) {
@@ -141,86 +183,80 @@ function apart(points, gap) {
   return a;
 }
 
-function outcome(top, k, show) {
-  const flooded = rows.filter((x) => x.reports), line = (label, list) => {
-    const hits = list.filter((x) => x.reports).length;
-    return el("div", {}, el("b", {}, label), el("span", {}, ...list.map((_, i) => star(i < hits))), el("b", {}, T("{h} of {k}", { h: hits, k: list.length })));
-  };
-  $("#score").replaceChildren(...(show && flooded.length ? [line(T("This list"), top), k === site.slots ? line(T("Usual {k}", { k }), rows.filter((x) => x.usual)) : ""] : []));
-  $("#summary").textContent = !show ? T("Decide first, then switch on what was reported afterwards.")
-    : flooded.length ? T("News reported floods in {f} districts.", { f: flooded.length }) : T("No floods were reported that week.");
+function summary(top, k, show) {
+  const flooded = rows.filter((x) => x.reports), hits = (list) => list.filter((x) => x.reports).length;
+  $("#summary").textContent = !show ? T("Decide first, then tick the box to see what was reported.")
+    : !flooded.length ? T("No floods were reported that week.")
+      : T("News reported floods in {f} districts. This list reached {h} of {k}.", { f: flooded.length, h: hits(top), k })
+        + (k === site.slots ? " " + T("The usual {k} would have reached {u}.", { k, u: hits(rows.filter((x) => x.usual)) }) : "");
 }
 
-// ---------------------------------------------------------- the season as a river
-function ribbon() {
-  const box = $("#river"), W = box.clientWidth;
-  if (!W || !rows.length) return;
-  const show = $("#reveal").checked, weeks = site.weeks.filter((w) => w.week.startsWith(year)), total = weeks.reduce((a, w) => a + w.flooded, 0) || 1;
-  const up = weeks.map((w) => w.planned / w.budget), down = weeks.map((w) => w.flooded / total), max = Math.max(...up, ...down);
-  const pad = 20, gap = (W - 2 * pad) / 17, X = (i) => pad + i * gap, MID = 76, S = (v) => 52 * v / max, H = show ? 186 : 104;
-  const s = svg("svg", { viewBox: `0 0 ${W} ${H}`, style: `height:${H}px`, role: "img", "aria-label": T("The season, week by week") });
-  const bank = (vals, y0, way) => {               // smooth, and never past the weekly values
-    const full = weeks.length > 16, p = [[0, vals[0]], ...vals.map((v, i) => [X(i), v]), ...(full ? [[W, vals[vals.length - 1]]] : [[X(vals.length - 1) + gap / 2, 0]])].map(([x, v]) => [x, y0 + way * S(v)]);
-    return `M${p[0][0]} ${y0}L${p[0][0]} ${p[0][1]}` + p.slice(1).map(([x, y], i) => { const m = (p[i][0] + x) / 2; return `C${m} ${p[i][1]} ${m} ${y} ${x} ${y}`; }).join("") + `V${y0}Z`;
-  };
-  s.append(svg("rect", { x: 0, y: MID, width: weeks.length > 16 ? W : X(weeks.length - 0.5), height: 4, fill: "var(--q2)" }), svg("path", { d: bank(up, MID, -1), fill: "var(--q2)" }));
-  if (show) s.append(svg("path", { d: bank(down, MID + 6, 1), fill: "var(--madder)" }));
-  let month = "";
-  weeks.forEach((w, i) => {
-    const d = new Date(w.week + "T00:00"), m = d.toLocaleDateString(lang === "ur" ? "ur-PK" : "en-GB", { month: "long" });
-    if (m !== month && i < weeks.length - 1) s.append(svg("text", { x: X(i), y: H - 4, "text-anchor": i ? "middle" : "start" }, m));
-    month = m;
-  });
-  if (weeks.length < 17) s.append(svg("text", { x: X(weeks.length) + 6, y: MID + 4 }, T("Flood records end here")));
-  const i = weeks.findIndex((w) => w.week === weekBox.value), now = weeks[i];
-  if (now) {
-    const end = i > weeks.length / 2 && weeks.length > 16, x = X(i) + (end ? -10 : 10), anchor = end ? "end" : "start";
-    s.append(svg("line", { x1: X(i), x2: X(i), y1: 4, y2: show ? 146 : MID + 4, stroke: "var(--white)", "stroke-width": 2 }),
-      svg("text", { x, y: 16, "text-anchor": anchor, class: "now" }, T("{n} suggested", { n: now.planned })));
-    if (show) s.append(svg("text", { x, y: 152, "text-anchor": anchor, class: "now" }, T("{n} flooded", { n: now.flooded })));
-    s.append(svg("path", { d: STAR, transform: `translate(${X(i)} ${MID + 2}) scale(.8)`, fill: "var(--white)" }));
-  }
-  weeks.forEach((w, j) => {
-    const hot = svg("rect", { x: X(j) - gap / 2, y: 0, width: gap, height: H, class: "hot" });
-    hot.addEventListener("pointermove", (e) => tip(e, nice(w.week), T("{n} suggested", { n: w.planned }), show && T("{n} flooded", { n: w.flooded })));
-    hot.addEventListener("pointerleave", untip);
-    hot.addEventListener("click", () => { weekBox.value = w.week; loadWeek(); });
-    s.append(hot);
-  });
-  box.replaceChildren(s);
-}
-
-function item(x, i) {
-  const li = el("li"), msg = el("p", { class: "muted", role: "status", hidden: true });
-  const say = (text, bad) => { msg.textContent = text; msg.className = bad ? "error" : "muted"; msg.hidden = false; };
-  const base = () => ({ week: $("#week").value, slots: slots(), district: x.id });
+function item(x, i, show) {
+  const msg = el("p", { role: "status", hidden: true }), say = (text, bad) => { msg.textContent = text; msg.className = bad ? "error" : "muted"; msg.hidden = false; open(); };
+  const base = () => ({ week: weekBox.value, slots: slots(), district: x.id });
   const options = ranked().slice(slots()).sort((a, b) => names[a.id].localeCompare(names[b.id])).map((o) => el("option", { value: o.id }, names[o.id]));
   const other = el("select", {}, el("option", { value: "" }, T("Choose a district")), ...options);
   const why = el("input", { type: "text", maxlength: 500, placeholder: T("For example: relief already in place") });
-  const form = el("form", { class: "override", hidden: true, onsubmit: async (e) => {
+  const form = el("form", { hidden: true, onsubmit: async (e) => {
     e.preventDefault();
     if (!other.value || !why.value.trim()) return say(T("Choose a district and write a reason."), true);
     try {
       await save({ ...base(), action: "override", replacement: other.value, reason: why.value.trim() });
       form.hidden = true; mark("override"); say(T("Replaced with {d}. Saved to the log.", { d: names[other.value] }));
     } catch (err) { say(err.message, true); }
-  } }, el("label", {}, T("Send help here instead"), other), el("label", {}, T("Reason"), why), el("div", {}, el("button", { class: "primary" }, T("Save override"))));
-  const done = log.find((d) => d.week === weekBox.value && d.district === x.id), show = $("#reveal").checked;
+  } }, el("label", {}, T("Send help here instead"), other), el("label", {}, T("Reason"), why), el("button", {}, T("Save")));
   const yes = el("button", { type: "button", onclick: async () => {
     try { await save({ ...base(), action: "accept", reason: "" }); form.hidden = true; mark("accept"); say(T("Accepted. Saved to the log.")); } catch (err) { say(err.message, true); }
   } }, T("Accept"));
-  const swap = el("button", { type: "button", onclick: () => { form.hidden = !form.hidden; } }, T("Override"));
+  const swap = el("button", { type: "button", onclick: () => { form.hidden = !form.hidden; open(); } }, T("Replace"));
   const mark = (a) => { yes.setAttribute("aria-pressed", a === "accept"); swap.setAttribute("aria-pressed", a === "override"); };
+  const row = el("tr", { onpointerenter: () => outline(x.id), onpointerleave: () => outline(chosen) },
+    el("td", { class: "n" }, String(i + 1)),
+    el("td", {}, el("button", { class: "link", type: "button", onclick: () => district(x.id, true) }, names[x.id]), el("small", {}, T((x.why.find((w) => w[1] > 0) || ["No single strong reason"])[0]))),
+    el("td", { class: "n" }, pct(x.p)), show ? el("td", { class: x.reports ? "yes" : "" }, T(x.reports ? "Yes" : "No")) : null,
+    el("td", { class: "do" }, yes, " ", swap));
+  const more = el("tr", { class: "more", hidden: true }, el("td"), el("td", { colspan: show ? 4 : 3 }, form, msg));
+  const open = () => { more.hidden = form.hidden && msg.hidden; row.className = more.hidden ? "" : "open"; };
+  const done = log.find((d) => d.week === weekBox.value && d.district === x.id);
   mark(done && done.action);
   if (done) say(done.action === "accept" ? T("Accepted. Saved to the log.") : T("Replaced with {d}. Saved to the log.", { d: names[done.replacement] }));
-  li.append(star(show && x.reports, i + 1),
-    el("div", { class: "row" }, el("button", { class: "link", type: "button", onclick: () => district(x.id, true) }, names[x.id]), el("span", { class: "big" }, pct(x.p))),
-    el("div", {},
-      el("div", { class: "actions" }, el("p", { class: "muted" }, T((x.why.find((w) => w[1] > 0) || ["No single strong reason"])[0])), yes, swap), form, msg));
-  const path = document.getElementById(x.id);
-  li.addEventListener("pointerenter", () => path.classList.add("hot"));
-  li.addEventListener("pointerleave", () => path.classList.remove("hot"));
-  return li;
+  return [row, more];
+}
+
+// --------------------------------------------------------------------- season
+function season() {
+  const box = $("#season"), W = box.clientWidth, show = $("#reveal").checked, weeks = site.weeks.filter((w) => w.week.startsWith(year));
+  if (!W || !rows.length) return;
+  const full = Math.max(...[...yearBox.options].map((o) => site.weeks.filter((w) => w.week.startsWith(o.value)).length));
+  const gap = W / full, bar = Math.min(36, gap - 3), rtl = lang === "ur", X = (i) => (rtl ? W - (i + 0.5) * gap : (i + 0.5) * gap);
+  const parts = [["planned", T("Districts the forecast would help"), "var(--brown)"], ...(show ? [["flooded", T("Districts with a reported flood"), "var(--blue)"]] : [])];
+  const max = Math.max(...weeks.flatMap((w) => parts.map((p) => w[p[0]])), 1), tall = (v) => (show ? 90 : 46) * v / max;   // one scale for both rows
+  let H = 0;
+  const base = parts.map(([key]) => (H += 44 + tall(Math.max(...weeks.map((w) => w[key])))) - 6);
+  H += 32;
+  const s = svg("svg", { viewBox: `0 0 ${W} ${H}`, style: `height:${H}px`, role: "img", "aria-label": parts.map((p) => p[1]).join(", ") });
+  parts.forEach(([key, label, fill], j) => {
+    const y = base[j], top = j ? base[j - 1] + 26 : 14;
+    s.append(svg("text", { x: rtl ? W : 0, y: top, "text-anchor": "start", class: "label" }, label), svg("line", { x1: 0, x2: W, y1: y + 0.5, y2: y + 0.5, stroke: "#8c8c8c" }));
+    weeks.forEach((w, i) => {
+      const h = tall(w[key]), now = w.week === weekBox.value;
+      s.append(svg("rect", { x: X(i) - bar / 2, y: y - h, width: bar, height: h, fill, opacity: now ? 1 : 0.5 }), svg("text", { x: X(i), y: y - h - 4, "text-anchor": "middle", class: now ? "now" : "soft" }, w[key]));
+    });
+  });
+  let month = "";
+  weeks.forEach((w, i) => {
+    const [f, d] = date(w.week, 0, { month: "long" }), m = f.format(d), now = w.week === weekBox.value;
+    s.append(svg("text", { x: X(i), y: H - 16, "text-anchor": "middle", class: now ? "now" : "soft" }, d.getDate()));
+    if (m !== month && (i || d.getDate() < 25)) s.append(svg("text", { x: X(i), y: H, "text-anchor": "middle", class: "soft" }, m));
+    month = m;
+    const hot = svg("rect", { x: X(i) - gap / 2, y: 18, width: gap, height: H - 18, class: "hot" });
+    hot.addEventListener("pointermove", (e) => tip(e, span(w.week), ...parts.map((p) => `${p[1]}: ${w[p[0]]}`)));
+    hot.addEventListener("pointerleave", untip);
+    hot.addEventListener("click", () => { weekBox.value = w.week; loadWeek(); });
+    s.append(hot);
+  });
+  if (weeks.length < full - 2) s.append(svg("text", { x: X(weeks.length - 0.3), y: base[parts.length - 1] - 8, class: "soft", "text-anchor": "start" }, T("Flood records end here")));
+  box.replaceChildren(s);
 }
 
 function table() {
@@ -236,21 +272,20 @@ function table() {
 // ------------------------------------------------------------- district detail
 function district(id, jump) {
   if (jump) chosen = id;
-  const x = byId[id], box = $("#district"), rank = ranked().findIndex((r) => r.id === id) + 1;
-  const biggest = Math.max(...x.why.map((w) => Math.abs(w[1])), 0.01), fact = ([v, t], i) => el("div", { class: i ? "" : "lead" }, el("dt", {}, t), el("dd", {}, v));
+  outline(chosen);
+  const x = byId[id], box = $("#district"), rank = ranked().findIndex((r) => r.id === id) + 1, biggest = Math.max(...x.why.map((w) => Math.abs(w[1])), 0.01);
   box.replaceChildren(
-    el("h2", {}, T("Why {d} ranks {r} of {n}", { d: names[id], r: rank, n: rows.length })),
-    el("dl", { class: "facts" }, ...[
-      [pct(x.p), T("estimated chance of a reported flood in the next {h} days", { h: site.horizon })],
-      [mm(x.rain5), T("Rain forecast, 5 days")], [x.rain5x == null ? T("no data") : T("{v} times", { v: num(x.rain5x) }), T("5-day rain against normal")],
-      [mm(x.rain10), T("Rain forecast, 10 days")], [num(x.past), T("Flooded weeks per year, so far")], [T(x.last ? "Yes" : "No"), T("Flood reported last week")],
-    ].map(fact)),
-    el("div", { class: "grid3" },
-      el("div", {}, el("h3", {}, T("What moved this score")), ...x.why.flatMap(([t, v]) => [
-        el("div", { class: "reason" }, el("span", {}, T(t)), el("span", {}, T(v > 0 ? "raises" : "lowers"))),
-        el("div", { class: "push", "aria-hidden": "true" }, el("i", { class: v > 0 ? "up" : "down", style: `width:${Math.max(3, 100 * Math.abs(v) / biggest)}%` }))])),
-      el("div", {}, el("h3", {}, T("River forecast at the largest river point")), x.river ? river(x.river) : el("p", { class: "muted" }, T("No river point in this district."))),
-      whatif(id)));
+    el("h2", {}, place(id)),
+    el("p", {}, T("Ranked {r} of {n} this week. Estimated chance of a reported flood in the {h} days: {p}.", { r: rank, n: rows.length, h: site.horizon, p: pct(x.p) })),
+    el("div", { class: "facts" },
+      el("div", {}, el("h3", {}, T("What the forecast sees")), el("table", {}, el("tbody", {}, ...[
+        [T("Rain forecast, 5 days"), mm(x.rain5)], [T("5-day rain against normal"), x.rain5x == null ? T("no data") : T("{v} times", { v: num(x.rain5x) })], [T("Rain forecast, 10 days"), mm(x.rain10)],
+        [T("Flooded weeks per year, so far"), num(x.past)], [T("Flood reported last week"), T(x.last ? "Yes" : "No")],
+      ].map(([a, b]) => el("tr", {}, el("td", {}, a), el("td", { class: "n" }, b)))))),
+      el("div", {}, el("h3", {}, T("What moved this score")), el("table", {}, el("tbody", {}, ...x.why.map(([t, v]) => el("tr", {}, el("td", {}, T(t)),
+        el("td", { style: "width:74px" }, el("span", { class: v > 0 ? "push" : "push down", style: `width:${Math.max(3, 64 * Math.abs(v) / biggest)}px` })), el("td", { class: "n" }, T(v > 0 ? "raises" : "lowers"))))))),
+      el("div", {}, el("h3", {}, T("River forecast at the largest river point")), x.river ? river(x.river) : el("p", { class: "muted" }, T("No river point in this district.")))),
+    whatif(id));
   if (jump) box.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
 
@@ -262,17 +297,17 @@ function river(r) {
     "aria-label": T("Forecast river flow peaks at {a} cubic metres per second; the usual flood level is {b}.", { a: num(Math.max(...vals)), b: num(r.flood) }) });
   const rough = max / 3.5, unit = 10 ** Math.floor(Math.log10(rough)), step = [1, 2, 5, 10].find((m) => m * unit >= rough) * unit;
   for (let v = 0; v <= max; v += step) {
-    s.append(svg("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: "var(--grid)" }), svg("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end" }, (+v.toPrecision(6)).toLocaleString("en")));
+    s.append(svg("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: "var(--hair)" }), svg("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end" }, (+v.toPrecision(6)).toLocaleString("en")));
   }
   [0, 5, last].forEach((d) => s.append(svg("text", { x: X(d), y: H - 14, "text-anchor": "middle" }, d === 0 ? T("today") : T("day {d}", { d }))));
   for (const [v, t] of [[r.flood, "2-year flood"], [r.severe, "20-year flood"]]) {
     if (v > max) continue;
-    s.append(svg("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: "var(--s2)", "stroke-width": 2 }), svg("text", { x: W - R + 6, y: Y(v) + 4 }, lang === "ur" ? `\u2067${T(t)}\u2069` : t));
+    s.append(svg("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: "var(--bad)", "stroke-dasharray": "5 3" }), svg("text", { x: W - R + 6, y: Y(v) + 4 }, lang === "ur" ? `\u2067${T(t)}\u2069` : t));
   }
   const pts = r.lead.map((d, i) => [d, r.flow[i]]).filter((p) => p[1] != null);
-  s.append(svg("path", { d: `M${X(pts[0][0])} ${Y(0)}` + pts.map(([d, v]) => `L${X(d)} ${Y(v)}`).join("") + `V${Y(0)}Z`, fill: "var(--s1)", opacity: 0.2 }));
-  s.append(svg("polyline", { points: pts.map(([d, v]) => `${X(d)},${Y(v)}`).join(" "), fill: "none", stroke: "var(--s1)", "stroke-width": 3, "stroke-linejoin": "round" }));
-  const hair = svg("line", { y1: TOP, y2: H - B, stroke: "var(--ink2)", visibility: "hidden" }), dot = svg("circle", { r: 4.5, fill: "var(--s1)", stroke: "var(--page)", "stroke-width": 2, visibility: "hidden" });
+  s.append(svg("path", { d: `M${X(pts[0][0])} ${Y(0)}` + pts.map(([d, v]) => `L${X(d)} ${Y(v)}`).join("") + `V${Y(0)}Z`, fill: "var(--blue)", opacity: 0.12 }));
+  s.append(svg("polyline", { points: pts.map(([d, v]) => `${X(d)},${Y(v)}`).join(" "), fill: "none", stroke: "var(--blue)", "stroke-width": 2, "stroke-linejoin": "round" }));
+  const hair = svg("line", { y1: TOP, y2: H - B, stroke: "var(--soft)", visibility: "hidden" }), dot = svg("circle", { r: 4.5, fill: "var(--blue)", stroke: "#fff", "stroke-width": 2, visibility: "hidden" });
   const area = svg("rect", { x: L, y: TOP, width: W - L - R, height: H - TOP - B, fill: "transparent" });
   area.addEventListener("pointermove", (e) => {
     const b = s.getBoundingClientRect(), d = ((e.clientX - b.left) / b.width * W - L) / (W - L - R) * last;
@@ -287,8 +322,8 @@ function river(r) {
 }
 
 function whatif(id) {
-  if (!server) return el("div", {}, el("h3", {}, T("What if the forecast changed?")), el("p", { class: "muted" }, T("This works in the version you run on your own computer.")));
-  const out = el("p", { role: "status", class: "muted" }, T("Move a slider to see the rank change."));
+  if (!server) return el("div", { class: "whatif" }, el("h3", {}, T("What if the forecast changed?")), el("p", { class: "muted" }, T("This works in the version you run on your own computer.")));
+  const out = el("p", { role: "status" }, T("Move a slider to see the rank change."));
   let timer, no = 0;
   const run = () => {
     clearTimeout(timer);
@@ -304,24 +339,22 @@ function whatif(id) {
     }, 200);
   };
   const slider = (label) => {
-    const v = el("output", {}, T("{v} times", { v: 1 })), i = el("input", { type: "range", min: 0, max: 5, step: 0.25, value: 1 });
-    i.addEventListener("input", () => { v.textContent = T("{v} times", { v: i.value }); run(); });
-    return [i, el("label", { style: "display:block" }, `${label}: `, v, i)];
+    const say = (v) => (+v === 1 ? T("as issued") : T("{v} times", { v })), v = el("output", {}, say(1)), i = el("input", { type: "range", min: 0, max: 5, step: 0.25, value: 1 });
+    i.addEventListener("input", () => { v.textContent = say(i.value); run(); });
+    return [i, el("label", {}, `${label}: `, v, i)];
   };
   const [rain, a] = slider(T("Rain forecast")), [riv, b] = slider(T("River forecast"));
-  return el("div", {}, el("h3", {}, T("What if the forecast changed?")), a, b, out, el("p", { class: "muted" }, T("For exploration only. This is not a forecast.")));
+  return el("div", { class: "whatif" }, el("h3", {}, T("What if the forecast changed?")), el("div", { class: "facts" }, a, b, el("div", {}, out, el("p", { class: "muted" }, T("For exploration only. This is not a forecast.")))));
 }
 
 // ----------------------------------------------------------------- other pages
 async function drawLog() {
   const all = log = await getDecisions();
-  $("#lognote").textContent = all.length ? T(server ? "Saved decisions: {n}." : "Saved decisions: {n}, kept in this browser only.", { n: all.length }) : T("No decisions yet. Accept or override a district on the weekly desk.");
+  $("#lognote").textContent = all.length ? T(server ? "Saved decisions: {n}." : "Saved decisions: {n}, kept in this browser only.", { n: all.length }) : T("No decisions yet. Accept or replace a district on the weekly desk.");
   $("#csv").disabled = !all.length;
-  $("#lognote").className = all.length ? "muted" : "empty";
-  if (!all.length) $("#lognote").append(el("button", { type: "button", onclick: () => show("desk") }, T("Open the weekly desk")));
   $("#logtable").replaceChildren(...(all.length ? [
     el("thead", {}, el("tr", {}, ...["Saved", "Week", "Suggested", "Decision", "Sent to", "Reason"].map((t) => el("th", {}, T(t))))),
-    el("tbody", {}, ...all.map((d) => el("tr", {}, ...[d.time.replace("T", " "), d.week, names[d.district] || d.district, T(d.action === "accept" ? "Accepted" : "Overridden"), names[d.replacement || d.district] || "", d.reason].map((t) => el("td", {}, t)))))] : []));
+    el("tbody", {}, ...all.map((d) => el("tr", {}, ...[d.time.replace("T", " "), d.week, names[d.district] || d.district, T(d.action === "accept" ? "Accepted" : "Replaced"), names[d.replacement || d.district] || "", d.reason].map((t) => el("td", {}, t)))))] : []));
   return all;
 }
 $("#csv").addEventListener("click", async () => {
@@ -334,40 +367,28 @@ $("#csv").addEventListener("click", async () => {
 });
 
 function drawResults() {
-  const r = site.results || {}, page = $("#results"), body = el("section", { class: "page" }), g = r.grid;
-  const cell = (c) => (/^(not )?supported$/.test(c) ? el("span", { class: "verdict" }, star(c === "supported"), c) : String(c));
-  for (const t of r.tables || []) {
-    body.append(el("h2", {}, t.title));
-    if (t.bars) body.append(bars(t.bars));
-    body.append(el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ...t.head.map((h) => el("th", {}, h)))), el("tbody", {}, ...t.rows.map((q) => el("tr", {}, ...q.map((c) => el("td", {}, cell(c)))))))));
-    if (t.note) body.append(el("p", { class: "muted" }, t.note));
-  }
-  body.append(el("div", { class: "notes" }, ...(r.sections || []).map((s) => el("div", {}, el("h2", {}, s.title), el("ul", {}, ...s.items.map((t) => el("li", {}, t)))))));
-  page.replaceChildren(el("section", { class: "hero" },
-    el("div", {}, lang === "ur" ? el("p", { lang: "ur", dir: "rtl" }, T("This page is in English.")) : null,
-      el("h1", {}, g ? `${g[1].hits} of ${g[1].slots} slots reached a flooded district. The usual list managed ${g[0].hits}.` : r.title || "Results"),
-      ...(g ? [el("p", {}, el("b", {}, r.title))] : []), ...(r.intro || []).map((t) => el("p", {}, t))),
-    g ? el("div", { class: "grids" }, ...[...g].reverse().map(slotGrid)) : null), body);
+  const r = site.results || {}, minus = (t) => String(t).replace(/(^|[\s(])-(?=\d)/g, "$1−");
+  $("#results").replaceChildren(
+    ...(lang === "ur" ? [el("p", { lang: "ur", dir: "rtl" }, T("This page is in English."))] : []),
+    el("h1", {}, r.headline || "Results"), el("p", { class: "muted" }, r.title || ""),
+    el("div", { class: "story" }, el("div", {}, ...(r.intro || []).map((t) => el("p", {}, t)),
+      ...(r.tables || []).flatMap((t) => [el("h2", {}, t.title), t.bars ? whiskers(t.bars) : null,
+        el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ...t.head.map((h) => el("th", {}, h)))), el("tbody", {}, ...t.rows.map((q) => el("tr", {}, ...q.map((c) => el("td", {}, minus(c)))))))),
+        t.note ? el("p", { class: "muted", style: "margin-top:8px" }, minus(t.note)) : null].filter(Boolean))),
+    el("aside", {}, ...(r.sections || []).flatMap((s) => [el("h2", {}, s.title), ...s.items.map((t) => el("p", {}, t))]))));
 }
-// One star per slot; filled stars reached a district that flooded.
-function slotGrid({ name, hits, slots: n }) {
-  const COLS = 13, s = svg("svg", { viewBox: `0 0 ${COLS * 28} ${Math.ceil(n / COLS) * 28}`, role: "img", "aria-label": `${name}: ${hits} of ${n} slots reached a flooded district` });
-  for (let i = 0; i < n; i++) s.append(svg("path", { d: STAR, transform: `translate(${14 + 28 * (i % COLS)} ${14 + 28 * Math.floor(i / COLS)}) scale(.9)`, class: i < hits ? "on" : "" }));
-  return el("div", {}, el("b", {}, String(hits)), el("span", {}, name), s);
-}
-function bars(data) {
-  const max = Math.max(...data.map((d) => d.high), 0.01), at = (v) => `${100 * v / max}%`;
-  return el("div", { class: "bars", "aria-hidden": "true" }, ...data.map((d) => {
-    const row = el("div", {}, el("span", {}, d.name), el("i", {}, el("span", { class: "fill", style: `width:${at(d.value)}` }),
-      el("span", { class: "span", style: `left:${at(d.low)};width:${at(d.high - d.low)}` }), el("span", { class: "val", style: `left:${at(d.high)}` }, (d.value * 100).toFixed(1) + "%")));
-    row.addEventListener("pointermove", (e) => tip(e, `${(d.value * 100).toFixed(1)}%`, d.name, `95% interval ${(d.low * 100).toFixed(1)} to ${(d.high * 100).toFixed(1)}`));
-    row.addEventListener("pointerleave", untip);
-    return row;
-  }));
+// A dot for the result and a line for its 95% interval.
+function whiskers(data) {
+  const max = Math.max(...data.map((d) => d.high), 0.01) * 1.04, at = (v) => `${100 * v / max}%`, step = max > 0.3 ? 0.1 : max > 0.12 ? 0.05 : 0.02;
+  const ticks = Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => i * step);
+  return el("div", { class: "whisk", "aria-hidden": "true" }, ...data.map((d) => el("div", { class: d.name.startsWith("LightGBM") ? "ours" : "",
+    onpointermove: (e) => tip(e, d.name, `${(d.value * 100).toFixed(1)}%, 95% interval ${(d.low * 100).toFixed(1)} to ${(d.high * 100).toFixed(1)}`), onpointerleave: untip },
+  el("span", {}, d.name), el("div", { class: "track" }, el("span", { class: "line", style: `left:${at(d.low)};width:${at(d.high - d.low)}` }), el("span", { class: "dot", style: `left:${at(d.value)}` })), el("b", {}, (d.value * 100).toFixed(1) + "%"))),
+  el("div", { class: "axis" }, el("span"), el("div", { class: "track" }, ...ticks.map((t) => el("span", { style: `left:${at(t)}` }, Math.round(t * 100) + "%"))), el("b")));
 }
 
 // ------------------------------------------------------------------- language
-let fill;
+const fill = () => weekBox.replaceChildren(...site.weeks.filter((w) => w.week.startsWith(year)).map((w) => el("option", { value: w.week }, span(w.week))));
 function setLang(to) {
   lang = to;
   document.documentElement.lang = to;
@@ -376,17 +397,17 @@ function setLang(to) {
   document.querySelectorAll("[data-label]").forEach((n) => n.setAttribute("aria-label", T(n.dataset.label)));
   $("#lang").textContent = to === "ur" ? "English" : "اردو";
   $("#lang").lang = to === "ur" ? "en" : "ur";
-  const place = (name) => (to === "ur" && UR_PLACES[name]) || name;
+  const local = (name) => (to === "ur" && UR_PLACES[name]) || name;
   site.districts.forEach((d) => {
-    english[d.id] = d.name; names[d.id] = place(d.name); provinces[d.id] = place(d.province);
+    english[d.id] = d.name; names[d.id] = local(d.name); provinces[d.id] = local(d.province);
     document.getElementById(d.id).setAttribute("aria-label", names[d.id]);
   });
-  $("#legend").replaceChildren(...LEVELS.map((l) => el("span", {}, el("i", { style: `background:var(${l[1]})` }), ltr(T(l[2])))),
-    el("span", {}, star(false), T("suggested, by rank")), el("span", { id: "dotkey", hidden: true }, el("i", { class: "dot" }), T("flood reported")));
+  $("#key").replaceChildren(el("p", {}, T("Estimated chance of a reported flood")),
+    ...LEVELS.map((l, i) => el("div", { class: i === LEVELS.length - 1 ? "last" : "" }, el("i", { style: `background:var(${l[1]})` }), ltr(T(l[2])))),
+    el("div", { class: "other" }, el("i", { class: "no" }, "1"), T("suggested, by rank")), el("div", { class: "other", id: "floodkey", hidden: true }, el("i", { class: "flood" }), T("flood reported")));
   const at = weekBox.value;
   fill();
   if (at) weekBox.value = at;
-  ask();
   drawResults();
 }
 $("#lang").addEventListener("click", () => {
@@ -403,48 +424,43 @@ function show(page) {
   for (const id of ["desk", "log", "results"]) $("#" + id).hidden = id !== page;
   document.querySelectorAll("nav button").forEach((b) => (b.dataset.page === page ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
   if (page === "log") drawLog();
-  if (page === "desk") ribbon();
+  if (page === "desk") draw();
   scrollTo(0, 0);
 }
-document.querySelector(".brand").addEventListener("click", (e) => { e.preventDefault(); show("desk"); });
+$(".brand").addEventListener("click", (e) => { e.preventDefault(); show("desk"); });
 document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => show(b.dataset.page)));
 
 (async function start() {
   const r = await fetch("data/site.json");
   if (!r.ok) { $("#summary").textContent = T("The website data could not be loaded. Run scripts/run_all.py, then reload."); return; }
   site = await r.json();
-  const map = $("#map"), shapes = svg("g"), dots = svg("g", { id: "dots" });
-  map.setAttribute("viewBox", site.viewBox.join(" "));
+  const shapes = svg("g");
   for (const d of site.districts) {
-    const p = svg("path", { d: d.path, id: d.id, tabindex: 0, role: "button" });
-    const t = (e) => byId[d.id] && tip(e, T("{p} chance", { p: pct(byId[d.id].p) }), names[d.id], provinces[d.id], T("Rain, 5 days: {v}", { v: mm(byId[d.id].rain5) }));
-    p.addEventListener("pointermove", t); p.addEventListener("focus", t); p.addEventListener("pointerleave", untip); p.addEventListener("blur", untip);
+    paths[d.id] = d.path;
+    const p = svg("path", { d: d.path, id: d.id, class: "area", tabindex: 0, role: "button" });
+    const on = (e) => { if (byId[d.id]) tip(e, place(d.id), T("{p} chance", { p: pct(byId[d.id].p) }), T("Rain, 5 days: {v}", { v: mm(byId[d.id].rain5) })); outline(d.id); }, off = () => { untip(); outline(chosen); };
+    p.addEventListener("pointermove", on); p.addEventListener("focus", on); p.addEventListener("pointerleave", off); p.addEventListener("blur", off);
     p.addEventListener("click", () => district(d.id, true));
     p.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); district(d.id, true); } });
     shapes.append(p);
   }
-  map.append(shapes, dots);
+  $("#map").append(svg("g", { class: "under" }), shapes, svg("g", { class: "over" }));
   const years = [...new Set(site.weeks.map((w) => w.week.slice(0, 4)))];
-  fill = () => weekBox.replaceChildren(...site.weeks.filter((w) => w.week.startsWith(year)).map((w) => el("option", { value: w.week }, nice(w.week))));
-  const pickYear = (y) => {
-    year = y;
-    document.querySelectorAll("#year button").forEach((b) => b.setAttribute("aria-pressed", b.textContent === y));
-  };
-  $("#year").append(...years.map((y) => el("button", { type: "button", onclick: () => { pickYear(y); fill(); loadWeek(); } }, y)));
-  pickYear(years[years.length - 1]);
+  yearBox.append(...years.map((y) => el("option", {}, y)));
+  yearBox.value = year = years[years.length - 1];
   setLang(localStorage.getItem("sailabdesk-lang") === "ur" ? "ur" : "en");
+  weekBox.selectedIndex = weekBox.options.length - 1;     // open on the latest week
   $("#slots").value = site.slots;
-  $("#week").addEventListener("change", loadWeek);
+  yearBox.addEventListener("change", () => { const at = weekBox.selectedIndex; year = yearBox.value; fill(); weekBox.selectedIndex = Math.min(at, weekBox.options.length - 1); loadWeek(); });
+  weekBox.addEventListener("change", loadWeek);
   $("#slots").addEventListener("change", () => { $("#slots").value = slots(); draw(); });
   $("#reveal").addEventListener("change", draw);
-  const count = (n) => { $("#slots").value = slots() + n; draw(); };
-  $("#less").addEventListener("click", () => count(-1));
-  $("#more").addEventListener("click", () => count(1));
   $("#find").addEventListener("input", table);
-  new ResizeObserver(ribbon).observe($("#river"));
-  const step = (n) => { $("#week").selectedIndex += n; loadWeek(); };
+  const step = (n) => { weekBox.selectedIndex += n; loadWeek(); };
   $("#prev").addEventListener("click", () => step(-1));
   $("#next").addEventListener("click", () => step(1));
   log = await getDecisions();
   await loadWeek();
+  let was = innerWidth;
+  addEventListener("resize", () => { if (innerWidth !== was) { was = innerWidth; map(ranked().slice(0, slots()), $("#reveal").checked); outline(chosen); season(); } });
 })();

@@ -32,21 +32,50 @@ class YearlyModel:
         return cal.predict(m.predict(p))
 
 
-def _svg(geo, width=1000):
-    x0, y0, x1, y1 = shapely.total_bounds(geo)
-    kx = np.cos(np.radians((y0 + y1) / 2))
-    s = width / ((x1 - x0) * kx)
-    paths = []
-    for g in shapely.simplify(geo, 0.012):
-        rings = []
-        for poly in (g.geoms if hasattr(g, "geoms") else [g]):
-            if poly.geom_type != "Polygon" or poly.is_empty:
+RIVERS = {"Indus", "Jhelum", "Chenab", "Ravi", "Sutlej"}
+
+
+def basemap(cfg, width=1000):
+    """District shapes, province borders and rivers as SVG paths. `proj` turns a
+    longitude and latitude into map units: x = (lon - w) * sx, y = (n - lat) * sy."""
+    d = labels.districts(cfg)
+    geo = d.geometry.to_numpy()
+    w, south, e, n = shapely.total_bounds(geo)
+    sy = width / ((e - w) * np.cos(np.radians((south + n) / 2)))
+    sx, height = width / (e - w), round((n - south) * sy)
+
+    def path(g):
+        out = []
+        for part in shapely.get_parts(g):
+            if part.geom_type == "Polygon":
+                rings = [part.exterior]
+            elif part.geom_type == "LineString":
+                rings = [part]
+            else:
                 continue
-            xy = np.asarray(poly.exterior.coords)
-            pts = [f"{(x - x0) * kx * s:.1f} {(y1 - y) * s:.1f}" for x, y in xy]
-            rings.append("M" + "L".join(pts) + "Z")
-        paths.append("".join(rings))
-    return paths, [0, 0, width, round((y1 - y0) * s)]
+            for ring in rings:
+                xy = shapely.get_coordinates(ring)
+                pts = [f"{(x - w) * sx:.1f} {(n - y) * sy:.1f}" for x, y in xy]
+                if len(pts) > 1:
+                    out.append("M" + "L".join(pts) + ("Z" if part.geom_type == "Polygon" else ""))
+        return "".join(out)
+
+    # closing by 1 km removes hairline gaps between neighbouring districts
+    provinces = [shapely.union_all(shapely.buffer(g.geometry.to_numpy(), 0.01)).buffer(-0.01) for _, g in d.groupby("province")]
+    frame = shapely.box(w - 0.4, south - 0.4, e + 0.4, n + 0.4)
+    feats = json.loads(ingest.river_lines(cfg).read_text(encoding="utf-8"))["features"]
+    rivers = {}
+    for f in feats:
+        name = f["properties"]["name"]
+        if name in RIVERS:
+            line = shapely.intersection(shapely.geometry.shape(f["geometry"]), frame)
+            rivers[name] = rivers.get(name, "") + path(shapely.simplify(line, 0.01))
+    return {"viewBox": [0, 0, width, height],
+            "districts": [{"id": i, "name": nm, "province": q, "path": path(s)}
+                          for i, nm, q, s in zip(d.district, d["name"], d.province, shapely.simplify(geo, 0.012))],
+            "map": {"proj": [round(float(v), 5) for v in (w, n, sx, sy)],
+                    "provinces": [path(shapely.simplify(p, 0.012)) for p in provinces],
+                    "rivers": [{"name": k, "path": v} for k, v in rivers.items()]}}
 
 
 def _num(v, nd=3):
@@ -82,7 +111,6 @@ def write(cfg, panel, model, results, stage):
     for old in out.glob("week-*.json"):
         old.unlink()
     d = labels.districts(cfg)
-    paths, box = _svg(d.geometry.to_numpy())
     outlook = river_outlook(cfg, d)
     contrib = pd.concat([model.models[y][0].contributions(g) for y, g in panel.groupby(panel.week.dt.year)])
     weeks = []
@@ -101,10 +129,8 @@ def write(cfg, panel, model, results, stage):
         (out / f"week-{name}.json").write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
         weeks.append({"week": name, "flooded": int((g.records > 0).sum()), "planned": int(g.planned.iloc[0]),
                       "budget": int(cfg["budget"]["primary"] * panel.week[panel.week.dt.year == week.year].nunique())})
-    site = {"stage": stage, "slots": cfg["budget"]["primary"], "horizon": cfg["horizon_days"], "viewBox": box,
-            "districts": [{"id": i, "name": n, "province": q, "path": s}
-                          for i, n, q, s in zip(d.district, d["name"], d.province, paths)],
-            "weeks": weeks, "results": results}
+    site = {"stage": stage, "slots": cfg["budget"]["primary"], "horizon": cfg["horizon_days"],
+            **basemap(cfg), "weeks": weeks, "results": results}
     (out / "site.json").write_text(json.dumps(site, ensure_ascii=False), encoding="utf-8")
     with (out / "whatif.pkl").open("wb") as fh:
         pickle.dump({"panel": panel, "predict": model}, fh)

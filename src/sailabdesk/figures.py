@@ -120,17 +120,17 @@ def site_results(r, stage):
             q.append(says[v[h]])
     return {
         "title": f"Results for {_period(stage)}",
-        "grid": [{"name": n, "hits": round(cov[m]["value"] * r["flooded_district_weeks"]), "slots": 5 * r["weeks"]}
-                 for n, m in (("Usual districts", "Usual districts"), ("Our model, LightGBM", "LightGBM"))],
-        "intro": [
-            f"In these {r['weeks']} monsoon weeks, news reported {r['flooded_district_weeks']} flooded district-weeks. "
-            f"With five slots a week, the usual districts put {hits['Usual districts']:.1f} of the five on a district that flooded; LightGBM put {hits['LightGBM']:.1f}.",
-            "The model had never seen these years. The flood records end on 1 August 2026, so 2026 counts only the eight weeks up to the one starting on 20 July." if test else
-            "These are validation results. The test years, 2025 and 2026, have not been opened, so treat the numbers as provisional."] + ([
+        "headline": "The forecast list beat the usual list, by a small margin" if v and v["H1"]
+                    else "The forecast list has not been shown to beat the usual list",
+        "intro": ([
             # written after the single test run; the numbers behind it are in the tables
-            "In short: the model beat the usual districts by a small but clear margin, and river forecasts helped a little. "
+            "The model beat the usual districts by a small but clear margin, and river forecasts helped a little. "
             "It reached fewer people, because the usual list is five big cities. Letting the forecast choose the weeks looked better, but was not proven."]
-            if test else []),
+            if test else []) + [
+            f"In these {r['weeks']} monsoon weeks, news reported {r['flooded_district_weeks']} flooded district-weeks. A slot is one district helped for one week. "
+            f"With five slots a week, the usual districts put {hits['Usual districts']:.1f} of the five on a district that flooded. The model, LightGBM, put {hits['LightGBM']:.1f}.",
+            "The model had never seen these years. The flood records end on 1 August 2026, so 2026 counts only the eight weeks up to the one starting on 20 July." if test else
+            "These are validation results. The test years, 2025 and 2026, have not been opened, so treat the numbers as provisional."],
         "tables": [
             {"title": "Share of flooded district-weeks covered with five slots", "bars": [{"name": m, **cov[m]} for m in MAIN],
              "head": ["Method", "Covered", "95% interval", "Slots that hit, out of 5"],
@@ -160,4 +160,5 @@ def site_results(r, stage):
                 "Flood reports: Groundsource, Google Research, CC BY 4.0.", "River forecasts: Google flood forecasting reforecast, CC BY 4.0.",
                 "Rain forecasts: CHIRPS-GEFS v3, Climate Hazards Center, UC Santa Barbara, public domain and CC BY 4.0.",
                 "Population: WorldPop 2022, CC BY.",
+                "Rivers on the map: Natural Earth, public domain.",
                 "District boundaries: UN OCHA, CC BY-IGO. Karachi's city districts are merged. Boundaries imply no position on the status of any territory."]}]}

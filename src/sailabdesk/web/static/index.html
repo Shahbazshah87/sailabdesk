@@ -5,74 +5,70 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SailabDesk</title>
 <meta name="description" content="A weekly flood-preparedness desk for Pakistan's districts. It replays past monsoon weeks and is not a flood warning.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 32 32'%3E%3Crect x='-16' y='-16' width='32' height='32' rx='6' fill='%23141b4d'/%3E%3Cpath d='M0-13 3.9-9.2H9.2V-3.9L13 0 9.2 3.9V9.2H3.9L0 13-3.9 9.2H-9.2V3.9L-13 0-9.2-3.9V-9.2H-3.9z' fill='%23e8504b'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230a5a9c'/%3E%3Cpath d='M0 16 16 0M-4 12 12-4M4 20 20 4' stroke='%23fff' stroke-width='2.2'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="static/style.css">
 </head>
 <body>
-<div class="cloth"></div>
 <header>
-  <a class="brand" href="#desk"><span lang="en">SailabDesk</span> <span class="urdu" lang="ur" aria-hidden="true">سیلاب</span></a>
+  <a class="brand" href="#desk" lang="en">SailabDesk</a>
   <nav aria-label="Pages">
     <button data-page="desk" aria-current="page" data-t="Weekly desk">Weekly desk</button>
     <button data-page="log" data-t="Decision log">Decision log</button>
     <button data-page="results" data-t="Results and data">Results and data</button>
   </nav>
   <button type="button" id="lang" lang="ur">اردو</button>
-  <p class="notice" data-t="Research demo, not an official flood warning. It replays past weeks.">Research demo, not an official flood warning. It replays past weeks.</p>
 </header>
 
 <main id="desk">
-  <section class="hero">
-    <h1 id="ask"></h1>
-    <span id="parts" hidden>
-      <span class="stepper"><button type="button" id="less" aria-label="Fewer districts" data-label="Fewer districts">−</button><input id="slots" type="number" min="1" max="30" inputmode="numeric" aria-label="Districts you can help" data-label="Districts you can help"><button type="button" id="more" aria-label="More districts" data-label="More districts">+</button></span>
-      <select id="week" aria-label="Week starting" data-label="Week starting"></select>
-    </span>
-    <div class="bar">
-      <div id="year" class="years" role="group" aria-label="Year" data-label="Year"></div>
-      <div class="pair">
-        <button type="button" id="prev" aria-label="Previous week" data-label="Previous week">←</button>
-        <button type="button" id="next" aria-label="Next week" data-label="Next week">→</button>
-      </div>
+  <h1 id="title"></h1>
+  <p id="issued"></p>
+  <p class="notice" data-t="Research demo, not an official flood warning. It replays past weeks.">Research demo, not an official flood warning. It replays past weeks.</p>
+
+  <div class="controls">
+    <label><span data-t="Year">Year</span> <select id="year"></select></label>
+    <label><span data-t="Week">Week</span> <select id="week"></select></label>
+    <span><button type="button" id="prev" data-t="Earlier">Earlier</button> <button type="button" id="next" data-t="Later">Later</button></span>
+    <label><span data-t="Districts you can help">Districts you can help</span> <input id="slots" type="number" min="1" max="30" inputmode="numeric"></label>
+    <label class="tick"><input id="reveal" type="checkbox"> <span data-t="Show what was reported afterwards">Show what was reported afterwards</span></label>
+  </div>
+
+  <div class="columns">
+    <div class="sheet">
+      <svg id="map" role="group" aria-label="Map of districts shaded by estimated flood chance" data-label="Map of districts shaded by estimated flood chance"></svg>
+      <div id="key"></div>
+    </div>
+    <section aria-labelledby="sidehead">
+      <h2 id="sidehead" data-t="Suggested districts">Suggested districts</h2>
+      <p id="summary" role="status"></p>
+      <table id="list"></table>
       <p id="plan"></p>
-    </div>
-    <div id="river"></div>
-    <p class="key"><span><i></i><span data-t="Slots the forecast suggests">Slots the forecast suggests</span></span> <span id="redkey"><i class="red"></i><span data-t="Districts with a reported flood">Districts with a reported flood</span></span> <span data-t="Height is the week's share of its season. Click a week to open it.">Height is the week's share of its season. Click a week to open it.</span></p>
-    <div class="columns">
-      <div class="mapbox">
-        <svg id="map" role="group" aria-label="Map of districts shaded by estimated flood chance" data-label="Map of districts shaded by estimated flood chance"></svg>
-        <div id="legend"></div>
-      </div>
-      <section class="side" aria-labelledby="sidehead">
-        <h2 id="sidehead" data-t="Suggested this week">Suggested this week</h2>
-        <label class="switch"><input id="reveal" type="checkbox"> <span data-t="Show what was reported afterwards">Show what was reported afterwards</span></label>
-        <div id="score"></div>
-        <p id="summary" role="status"></p>
-        <ol id="list"></ol>
-      </section>
-    </div>
+    </section>
+  </div>
+
+  <section>
+    <h2 id="seasonhead"></h2>
+    <div id="season"></div>
   </section>
-  <section class="page" id="district"></section>
-  <section class="page">
-    <div class="row"><h2 data-t="All districts">All districts</h2>
-      <label class="find"><span data-t="Find a district">Find a district</span> <input id="find" type="search" autocomplete="off"></label></div>
+
+  <section id="district"></section>
+
+  <section>
+    <h2 data-t="All districts">All districts</h2>
+    <p><label><span data-t="Find a district">Find a district</span> <input id="find" type="search" autocomplete="off"></label></p>
     <div class="scroll tall"><table id="table"></table></div>
   </section>
 </main>
 
-<main id="log" class="page" hidden>
-  <div class="row"><h1 data-t="Decision log">Decision log</h1><button type="button" id="csv" data-t="Download as CSV">Download as CSV</button></div>
+<main id="log" hidden>
+  <h1 data-t="Decision log">Decision log</h1>
   <p id="lognote"></p>
   <div class="scroll"><table id="logtable"></table></div>
+  <p><button type="button" id="csv" data-t="Download as CSV">Download as CSV</button></p>
 </main>
 
 <main id="results" lang="en" dir="ltr" hidden></main>
 
-<footer>
-  <p data-t="Built on open data. Sources, licences and limits are under Results and data.">Built on open data. Sources, licences and limits are under Results and data.</p>
-  <p data-t="The colours and stars come from ajrak, the block-printed cloth of Sindh.">The colours and stars come from ajrak, the block-printed cloth of Sindh.</p>
-</footer>
-<div class="cloth"></div>
+<footer data-t="Built on open data. Sources, licences and limits are under Results and data.">Built on open data. Sources, licences and limits are under Results and data.</footer>
 <div id="tip" role="tooltip" hidden></div>
 <script src="static/ur.js"></script>
 <script src="static/app.js"></script>
