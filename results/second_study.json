@@ -1,0 +1,95 @@
+{
+ "weeks": 69,
+ "flooded_district_weeks": 1573,
+ "coverage": {
+  "Usual districts": {
+   "value": 0.07883026064844247,
+   "low": 0.06371015902932305,
+   "high": 0.09979636834566362
+  },
+  "LightGBM": {
+   "value": 0.08709472345835982,
+   "low": 0.07225928676097078,
+   "high": 0.10756207313367767
+  },
+  "Best possible": {
+   "value": 0.1729179910998093,
+   "low": 0.1408437992576397,
+   "high": 0.22124703601031434
+  }
+ },
+ "by_year": {
+  "Usual districts": {
+   "2021": 0.2571428571428571,
+   "2022": 0.05042016806722689,
+   "2023": 0.09264305177111716,
+   "2024": 0.08530805687203792
+  },
+  "LightGBM": {
+   "2021": 0.2,
+   "2022": 0.06302521008403361,
+   "2023": 0.10899182561307902,
+   "2024": 0.09004739336492891
+  }
+ },
+ "slots": {
+  "3": {
+   "Usual districts": 0.05149396058486968,
+   "LightGBM": 0.05467260012714558
+  },
+  "10": {
+   "Usual districts": 0.13159567705022251,
+   "LightGBM": 0.1424030514939606
+  },
+  "20": {
+   "Usual districts": 0.23076923076923078,
+   "LightGBM": 0.2517482517482518
+  }
+ },
+ "people": {
+  "Usual districts": 0.3366904984245072,
+  "LightGBM": 0.24145759161375868
+ },
+ "average_precision": {
+  "Usual districts": 0.23633597940934015,
+  "LightGBM": 0.4046182465039127
+ },
+ "settings": {
+  "lightgbm_2021": {
+   "settings": {
+    "num_leaves": 8,
+    "min_child_samples": 120,
+    "n_estimators": 100,
+    "reg_lambda": 20
+   }
+  },
+  "lightgbm_2022": {
+   "settings": {
+    "num_leaves": 8,
+    "min_child_samples": 40,
+    "n_estimators": 100,
+    "reg_lambda": 1
+   }
+  },
+  "lightgbm_2023": {
+   "settings": {
+    "num_leaves": 4,
+    "min_child_samples": 40,
+    "n_estimators": 100,
+    "reg_lambda": 1
+   }
+  },
+  "lightgbm_2024": {
+   "settings": {
+    "num_leaves": 16,
+    "min_child_samples": 120,
+    "n_estimators": 100,
+    "reg_lambda": 1
+   }
+  },
+  "usual_2021": {},
+  "usual_2022": {},
+  "usual_2023": {},
+  "usual_2024": {}
+ }
+}
