@@ -34,6 +34,13 @@ def test_years_belong_to_one_split():
     assert max(s["train"]) < min(s["tune"]) and max(s["calibrate"]) < min(s["test"])
 
 
+def test_no_week_runs_past_the_end_of_the_flood_records():
+    cfg = config.load()
+    weeks = features.scorable(cfg, ingest.decision_dates(cfg))
+    assert weeks.max() == pd.Timestamp("2026-07-20")          # its window ends on 27 July; the records on 1 August
+    assert (weeks.year == 2026).sum() == 8 and (weeks.year == 2025).sum() == 18
+
+
 def test_river_features_use_only_forecast_leads_inside_the_window(tmp_path):
     (tmp_path / "river").mkdir()
     lead = np.arange(11)

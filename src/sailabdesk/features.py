@@ -124,10 +124,16 @@ def river(cfg, points, weeks, horizon, chunk=128):
 
 
 # --------------------------------------------------------------------- panel
+def scorable(cfg, weeks):
+    """Weeks whose whole outcome window lies inside the flood records."""
+    end = pd.Timestamp(cfg["sources"]["groundsource"]["last_day"])
+    return weeks[weeks + pd.Timedelta(days=cfg["horizon_days"]) <= end]
+
+
 def build(cfg, include_test=False):
     """Labels joined to features. Test years are left out unless explicitly unlocked."""
     years = [y for y in cfg["years"] if include_test or y not in cfg["split"]["test"]]
-    weeks = ingest.decision_dates(cfg)
+    weeks = scorable(cfg, ingest.decision_dates(cfg))
     weeks = weeks[weeks.year.isin(years)]
     d, rec = labels.districts(cfg), labels.flood_records(cfg)
     panel = labels.weekly_labels(rec, d.district.tolist(), weeks, cfg["horizon_days"])

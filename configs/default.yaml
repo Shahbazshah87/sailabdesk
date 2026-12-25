@@ -16,6 +16,7 @@ sources:
     url: https://zenodo.org/api/records/24553440/files/groundsource.parquet/content
     record: https://zenodo.org/api/records/24553440
     bytes: 438367476
+    last_day: 2026-08-01      # newest record in the file; later weeks cannot be scored
   boundaries: {hdx_package: cod-ab-pak, resource: pak_admin_boundaries.geojson.zip}
   river: https://storage.googleapis.com/flood-forecasting/hydrologic_predictions/distributed_model_2026_11
   rain: https://data.chc.ucsb.edu/products/CHIRPS-GEFS/v3

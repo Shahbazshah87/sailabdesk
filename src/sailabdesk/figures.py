@@ -123,7 +123,7 @@ def site_results(r, stage):
         "intro": [
             f"In these {r['weeks']} monsoon weeks, news reported {r['flooded_district_weeks']} flooded district-weeks. "
             f"With five slots a week, the usual districts put {hits['Usual districts']:.1f} of the five on a district that flooded; LightGBM put {hits['LightGBM']:.1f}.",
-            "The model had never seen these years." if test else
+            "The model had never seen these years. The flood records end on 1 August 2026, so 2026 counts only the eight weeks up to the one starting on 20 July." if test else
             "These are validation results. The test years, 2025 and 2026, have not been opened, so treat the numbers as provisional."],
         "tables": [
             {"title": "Share of flooded district-weeks covered with five slots", "bars": [{"name": m, **cov[m]} for m in MAIN],

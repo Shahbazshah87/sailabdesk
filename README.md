@@ -103,7 +103,7 @@ The website is in English and Urdu, except the results page, which is in English
 | Training | 2016–2019, 2021–2022 |
 | Choosing settings | 2023 |
 | Calibration and provisional check | 2024 |
-| Test, opened once | 2025–2026 |
+| Test, opened once | June to September 2025, and 1 June to 20 July 2026, where the flood records end |
 
 **Methods compared**
 
@@ -142,13 +142,14 @@ H1 and H2 count as supported only if the 95% interval lies above zero. H3 needs 
 - Any later change is listed under Deviations.
 - A failed hypothesis is reported as failed.
 
-What was already known at that point: the number of flood reports per year, including 2025 and 2026, from checking that the data was usable. No forecast or model result for those years had been seen.
+What was already known about 2025 and 2026 at that point, from checking that the data was usable: the number of flood reports in each year, the yearly average rain and river forecasts, and the worldwide date of the last flood record. No model had been run on those years, and nobody had looked at which districts or weeks flooded.
 
 ## Judgement calls
 
 - **Which district a report belongs to:** the one holding at least half its area. Province-sized reports drop out. 7,960 of 8,256 reports were kept; most of the rest lie across the border.
 - **Karachi is one district**, because news says "Karachi", not its city districts.
 - **Jammu and Kashmir and the Siachen Glacier are left out**, because Pakistan's disaster agencies do not operate there. No position on status is implied.
+- **The 2026 season stops at the week of 20 July.** Later weeks run past the last flood record and would wrongly count as dry. This was found from worldwide record dates before the test years were opened. The H4 budget for 2026 is 40 slots, for those eight weeks.
 - **2020 is not used for training**, because the rain archive has no forecasts for it.
 - **Past floods count only once an article about them was published**, so late reports cannot leak in.
 - **Rivers:** the six largest forecast points in each district. Flood levels below 5 m³/s are treated as 5, so a trickle in a dry stream does not look like a record flood.
@@ -176,7 +177,7 @@ The global river archive is about 170 GB uncompressed. The pipeline finds the 84
 - **News is a noisy record.** Google's own review found about 60% of reports had both place and date exactly right. Remote districts are under-reported, so "no report" does not mean "no flood".
 - **Reporting grew over time.** There are far more reports from 2022 onwards than before.
 - **River forecasts were re-run after the fact.** Google says its model was trained mainly on 1980–2023 records. The training years here overlap that; the test years do not.
-- **Two test monsoons are few**, and 2026 reports may still be incomplete.
+- **The test is one full monsoon and part of another.** The flood records end on 1 August 2026, before the usual August peak, so 2026 counts only eight weeks.
 - **Five slots cannot cover a national disaster.** The best possible coverage is shown beside every result.
 
 ## Deviations

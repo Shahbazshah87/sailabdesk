@@ -158,13 +158,14 @@ def season_slots(p, score, normal, per_week):
 
     Each Monday spends the share of the remaining budget that this week's expected floods
     make up of this week plus a normal rest of the season. Later weeks are never looked at.
+    A season cut short by the end of the flood records has a smaller budget and a shorter rest.
     """
     plan = {}
     for year, e in _expected(p, score).groupby(level=0):
         e = e.droplevel(0).sort_index()
         left = per_week * len(e)
         for w, now in e.items():
-            total = now + normal[normal.index > w].sum()
+            total = now + normal[(normal.index > w) & (normal.index <= e.index[-1])].sum()
             plan[year, w] = int(round(left * now / total)) if total > 0 else 0
             left -= plan[year, w]
     return np.array([plan[k] for k in zip(p.week.dt.year, p.week_of_season)])

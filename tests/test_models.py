@@ -51,6 +51,12 @@ def test_season_slots_by_hand():
     assert models.season_slots(p, s, normal, 5)[::2].tolist() == [3, 9, 3]
 
 
+def test_short_season_plans_only_for_its_own_weeks():
+    p, s = _season(2026, [2, 2])
+    a = models.season_slots(p, s, pd.Series([2.0, 2.0, 50.0, 50.0]), 5)[::2]
+    assert a.tolist() == [5, 5]                               # nothing is saved for weeks that cannot be scored
+
+
 def test_season_slots_never_look_ahead_or_overspend():
     rng = np.random.default_rng(0)
     normal = pd.Series(rng.random(18) * 9 + 1)
