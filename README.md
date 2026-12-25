@@ -113,6 +113,8 @@ The website is in English and Urdu, except the results page, which is in English
 4. *Logistic regression.*
 5. *LightGBM.*
 
+After settings are chosen, the models are fitted again on 2016–2023 (without 2020) before scoring 2024 and the test years.
+
 Intervals come from resampling whole weeks 10,000 times, because districts flood together.
 
 ## Hypotheses
@@ -131,7 +133,7 @@ The 2024 results showed why H4 was worth asking. The model is only slightly bett
 
 H1 and H2 count as supported only if the 95% interval lies above zero. H3 needs the interval to clear both limits. H4 needs two intervals above zero: coverage, and the share of slots that hit.
 
-**The timing rule in H4.** A season's budget is five slots times its number of Mondays. Each Monday spends the share of what is left that this week's expected floods make up of this week plus a normal rest of the season. "Normal" is the average of the training seasons. The rule has no setting to tune and never looks at later weeks.
+**The timing rule in H4.** A season's budget is five slots times its number of Mondays. Each Monday spends the share of what is left that this week's expected floods make up of this week plus a normal rest of the season. "Normal" is the average of the seasons the model was trained on. The rule has no setting to tune and never looks at later weeks.
 
 ### Rules, fixed before the test years were opened
 
