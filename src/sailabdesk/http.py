@@ -19,8 +19,10 @@ def _session():
     return _local.s
 
 
-def get(url, ranges=None, timeout=90, tries=7):
-    """GET bytes. `ranges` lists inclusive (start, end) pairs; ("", n) means the last n bytes."""
+def get(url, ranges=None, timeout=90, tries=25):
+    """GET bytes. `ranges` lists inclusive (start, end) pairs; ("", n) means the last n bytes.
+
+    25 tries ride out about 20 minutes without a connection."""
     headers = {}
     if ranges:
         headers["Range"] = "bytes=" + ",".join(f"{a}-{b}" for a, b in ranges)
