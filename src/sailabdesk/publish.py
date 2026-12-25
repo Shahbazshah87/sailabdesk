@@ -75,7 +75,8 @@ def river_outlook(cfg, d):
 
 
 def write(cfg, panel, model, results, stage):
-    """`panel` holds only the weeks to replay, with a `usual` flag for the simple baseline list."""
+    """`panel` holds only the weeks to replay, with a `usual` flag for the simple
+    baseline list and `planned` slots from the season budget."""
     out = cfg["data_dir"] / "site"
     out.mkdir(exist_ok=True)
     for old in out.glob("week-*.json"):
@@ -98,7 +99,8 @@ def write(cfg, panel, model, results, stage):
                          "why": [[PLAIN[k], _num(v, 2)] for k, v in top.items()]})
         name = f"{week:%Y-%m-%d}"
         (out / f"week-{name}.json").write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
-        weeks.append({"week": name, "flooded": int((g.records > 0).sum())})
+        weeks.append({"week": name, "flooded": int((g.records > 0).sum()), "planned": int(g.planned.iloc[0]),
+                      "budget": int(cfg["budget"]["primary"] * panel.week[panel.week.dt.year == week.year].nunique())})
     site = {"stage": stage, "slots": cfg["budget"]["primary"], "horizon": cfg["horizon_days"], "viewBox": box,
             "districts": [{"id": i, "name": n, "province": q, "path": s}
                           for i, n, q, s in zip(d.district, d["name"], d.province, paths)],

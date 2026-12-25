@@ -1,0 +1,89 @@
+{
+ "by_year": {
+  "2016": {
+   "weeks": 17,
+   "flooded": 42,
+   "missing_rain5_mean": 0.0,
+   "missing_river_peak_ratio2": 0.006
+  },
+  "2017": {
+   "weeks": 17,
+   "flooded": 44,
+   "missing_rain5_mean": 0.0,
+   "missing_river_peak_ratio2": 0.006
+  },
+  "2018": {
+   "weeks": 17,
+   "flooded": 31,
+   "missing_rain5_mean": 0.0,
+   "missing_river_peak_ratio2": 0.006
+  },
+  "2019": {
+   "weeks": 18,
+   "flooded": 112,
+   "missing_rain5_mean": 0.0,
+   "missing_river_peak_ratio2": 0.006
+  },
+  "2020": {
+   "weeks": 18,
+   "flooded": 150,
+   "missing_rain5_mean": 1.0,
+   "missing_river_peak_ratio2": 0.006
+  },
+  "2021": {
+   "weeks": 17,
+   "flooded": 70,
+   "missing_rain5_mean": 0.0,
+   "missing_river_peak_ratio2": 0.006
+  },
+  "2022": {
+   "weeks": 17,
+   "flooded": 714,
+   "missing_rain5_mean": 0.0,
+   "missing_river_peak_ratio2": 0.006
+  },
+  "2023": {
+   "weeks": 17,
+   "flooded": 367,
+   "missing_rain5_mean": 0.0,
+   "missing_river_peak_ratio2": 0.006
+  },
+  "2024": {
+   "weeks": 18,
+   "flooded": 422,
+   "missing_rain5_mean": 0.0,
+   "missing_river_peak_ratio2": 0.006
+  }
+ },
+ "labels": {
+  "records_touching_pakistan": 8256,
+  "records_assigned_to_a_district": 7960,
+  "most_common_dropped": {
+   "Poonch": 40,
+   "Kathua": 34,
+   "Jammu": 30,
+   "Rajouri": 27,
+   "Bandipore": 20,
+   "Samba": 17,
+   "Akhnoor": 13,
+   "Tarn Taran": 11,
+   "Muthianwala": 9,
+   "Gurdaspur": 9,
+   "Gurez Valley": 7,
+   "Kupwara": 6,
+   "Muhar Jamsher": 5,
+   "Pathankot": 5,
+   "Baramulla": 4,
+   "Kaluwala": 4,
+   "Amritsar": 4,
+   "Muhmand Dara": 4,
+   "Makwal": 3,
+   "Sidhnai Headworks": 3,
+   "Spin Buldak": 3,
+   "Khas Kunar": 3,
+   "Lal Pur": 3,
+   "Fish Market Chashma Goth": 2,
+   "Serwa": 2
+  }
+ }
+}

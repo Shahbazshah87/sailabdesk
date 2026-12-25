@@ -4,7 +4,10 @@ import pandas as pd
 
 
 def top_k(score, week, k, seed=0):
-    """True for the k highest scores in each week; ties are broken by a seeded shuffle."""
+    """True for the k highest scores in each week; ties are broken by a seeded shuffle.
+
+    `k` is one number, or one per row when the number of slots changes by week.
+    """
     rng = np.random.default_rng(seed)
     t = pd.DataFrame({"week": np.asarray(week), "score": np.asarray(score, float),
                       "tie": rng.random(len(score))})
@@ -12,7 +15,7 @@ def top_k(score, week, k, seed=0):
         raise ValueError("scores contain missing values")
     order = t.sort_values(["week", "score", "tie"], ascending=[True, False, False])
     rank = order.groupby("week").cumcount().reindex(t.index)
-    return (rank < k).to_numpy()
+    return rank.to_numpy() < np.asarray(k)
 
 
 def weekly_hits(flooded, chosen, week, weight=None):

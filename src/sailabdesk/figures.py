@@ -59,8 +59,10 @@ def draw(r, stage):
         y = [100 * r["coverage"][k][m]["value"] for k in ks]
         ax.plot([int(k) for k in ks], y, color=color, lw=2, marker="o", ms=6, mec="white", mew=1.5)
         ends.append((y[-1], m))
-    for y, m in ends:
-        ax.annotate(m, (int(ks[-1]), y), xytext=(8, 0), textcoords="offset points", va="center", color=INK)
+    gap, last = 0.06 * max(e[0] for e in ends), None
+    for y, m in sorted(ends):                 # keep the names apart when lines end together
+        last = y if last is None else max(y, last + gap)
+        ax.annotate(m, (int(ks[-1]), last), xytext=(8, 0), textcoords="offset points", va="center", color=INK)
     ax.set_xlim(0, int(ks[-1]) * 1.28)
     ax.set_ylim(0)
     ax.set_xticks([int(k) for k in ks])
@@ -69,6 +71,24 @@ def draw(r, stage):
     ax.yaxis.set_major_formatter("{x:.0f}%")
     ax.set_title(f"More slots cover more floods, {_period(stage)}", loc="left", color=INK, fontsize=11)
     fig.savefig(out / f"{stage}_slots.png", dpi=170)
+    plt.close(fig)
+
+    weeks = r["H4"]["by_week"]
+    fig, ax = _axes(h=3.6)
+    x = range(len(weeks))
+    ax.bar(x, [w["flooded"] for w in weeks], width=0.75, color="#c9c9c9", zorder=2, label="Districts with a reported flood")
+    for y in sorted({w["week"][:4] for w in weeks}):              # a line per season
+        i = [j for j, w in enumerate(weeks) if w["week"][:4] == y]
+        ax.plot(i, [weeks[j]["slots"] for j in i], color=BLUE, lw=2, marker="o", ms=5, mec="white", mew=1, zorder=3,
+                label="Slots, forecast timing" if i[0] == 0 else None)
+    ax.axhline(5, color=ORANGE, lw=2, zorder=2.5, label="Slots, five a week")
+    starts = [i for i, w in enumerate(weeks) if i == 0 or w["week"][:7] != weeks[i - 1]["week"][:7]]
+    names = {"06": "Jun", "07": "Jul", "08": "Aug", "09": "Sep"}
+    ax.set_xticks(starts, [names[weeks[i]["week"][5:7]] + (f"\n{weeks[i]['week'][:4]}" if weeks[i]["week"][5:7] == "06" else "") for i in starts])
+    ax.yaxis.grid(True, color=GRID, zorder=0)
+    ax.legend(frameon=False, loc="upper left", labelcolor=INK)
+    ax.set_title(f"The same season budget, spent when floods are forecast, {_period(stage)}", loc="left", color=INK, fontsize=11)
+    fig.savefig(out / f"{stage}_timing.png", dpi=170)
     plt.close(fig)
 
 
@@ -87,13 +107,16 @@ def site_results(r, stage):
     test = stage == "test"
     says = {True: "supported", False: "not supported"}
     v = r.get("verdicts")
-    h3 = r["H3"]
+    h3, h4 = r["H3"], r["H4"]
+    pts = lambda c: f"{100 * c['value']:+.1f} points"
     rows = [["H1: LightGBM covers more than the usual districts", f"{100 * r['H1']['value']:+.1f} points", _ci(r["H1"], " points")],
             ["H2: river forecasts add coverage", f"{100 * r['H2']['value']:+.1f} points", _ci(r["H2"], " points")],
             ["H3: a steadier list, fewer changes", _pc(h3["fewer_changes"]) + " fewer", _ci(h3["fewer_changes"])],
-            ["H3: a steadier list, coverage change", f"{100 * h3['coverage_change']['value']:+.1f} points", _ci(h3["coverage_change"], " points")]]
+            ["H3: a steadier list, coverage change", pts(h3["coverage_change"]), _ci(h3["coverage_change"], " points")],
+            ["H4: forecast timing covers more than five a week to the usual districts", pts(h4["coverage_change"]), _ci(h4["coverage_change"], " points")],
+            ["H4: and more of its slots hit", pts(h4["slots_that_hit_change"]), _ci(h4["slots_that_hit_change"], " points")]]
     if v:
-        for q, h in zip(rows, ("H1", "H2", "H3", "H3")):
+        for q, h in zip(rows, ("H1", "H2", "H3", "H3", "H4", "H4")):
             q.append(says[v[h]])
     return {
         "title": f"Results for {_period(stage)}",
@@ -109,9 +132,15 @@ def site_results(r, stage):
              "note": f"Floods often hit far more than five districts at once, so the most any list could cover is {_pc(cov['Best possible'])}."},
             {"title": "Hypotheses, written down before the test years were opened",
              "head": ["Hypothesis", "Difference", "95% interval"] + (["Verdict"] if v else []), "rows": rows},
+            {"title": f"The same {h4['budget']} slots, with the forecast choosing the weeks",
+             "bars": [{"name": m, **{k: a[k] for k in ("value", "low", "high")}} for m, a in h4["arms"].items()],
+             "head": ["Method", "Slots used", "Covered", "95% interval", "Weighted by people"],
+             "rows": [[m, a["slots"], _pc(a), _ci(a), f"{100 * a['people']:.1f}%"] for m, a in h4["arms"].items()],
+             "note": "Forecast timing saves slots in quiet weeks and uses them when more floods are expected. Each Monday it knows only that day's forecast and what past seasons looked like."},
             {"title": "Other ways to score the same lists", "head": ["Method", "Weighted by people", "Floods with two or more reports"],
              "rows": [[m, f"{_pc(r['people'][m])} ({_ci(r['people'][m])})", f"{_pc(r['strict_label'][m])} ({_ci(r['strict_label'][m])})"] for m in r["people"]],
-             "note": "Weighting by people counts everyone in a flooded district, not only those under water."},
+             "note": "Weighting by people counts everyone in a flooded district, not only those under water. "
+                     f"By people, LightGBM minus the usual districts is {pts(r['people_change'])} ({_ci(r['people_change'], ' points')})."},
             {"title": "Who is served", "head": ["Districts by past news reports", "Flooded district-weeks", "Usual districts covered", "LightGBM covered"],
              "rows": [[g.capitalize(), x["flooded"], f"{100 * x['Usual districts']:.1f}%", f"{100 * x['LightGBM']:.1f}%"] for g, x in r["by_past_reports"].items()],
              "note": "Remote districts get less news coverage, so their floods are under-counted and a list trained on news can overlook them."}],

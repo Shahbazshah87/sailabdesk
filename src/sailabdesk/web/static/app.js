@@ -112,6 +112,9 @@ function draw() {
     } else said.push(T("No floods were reported that week."));
   }
   $("#summary").textContent = said.join(" ");
+  const w = site.weeks.find((x) => x.week === $("#week").value), use = Math.min(30, w.planned);
+  $("#plan").replaceChildren(T("Forecast timing: use {n} of the season's {b} slots this week.", { n: w.planned, b: w.budget }), ...(use > 0 && use !== k
+    ? [" ", el("button", { type: "button", onclick: () => { $("#slots").value = use; draw(); } }, T("Use {n}", { n: use }))] : []));
   $("#list").replaceChildren(...top.map((x, i) => item(x, i)));
   table();
   if (selected) district(selected, false);
@@ -276,7 +279,7 @@ function bars(data) {
     g.append(svg("rect", { x: 0, y: y - 4, width: W, height: H - 4, fill: "transparent" }), svg("text", { x: L - 10, y: y + 14, "text-anchor": "end" }, d.name),
       svg("rect", { x: L, y, width: Math.max(2, X(d.value) - L), height: 18, rx: 4, fill: "var(--s1)" }),
       svg("line", { x1: X(d.low), x2: X(d.high), y1: y + 9, y2: y + 9, stroke: "var(--ink)", "stroke-width": 1.5 }),
-      svg("text", { x: X(d.high) + 8, y: y + 14 }, Math.round(d.value * 100) + "%"));
+      svg("text", { x: X(d.high) + 8, y: y + 14 }, (d.value * 100).toFixed(1) + "%"));
     const t = (e) => tip(e, `${(d.value * 100).toFixed(1)}%`, d.name, `95% interval ${(d.low * 100).toFixed(1)} to ${(d.high * 100).toFixed(1)}`);
     g.addEventListener("pointermove", t); g.addEventListener("focus", t); g.addEventListener("pointerleave", untip); g.addEventListener("blur", untip);
     s.append(g);

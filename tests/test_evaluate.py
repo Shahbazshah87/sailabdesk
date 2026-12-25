@@ -21,6 +21,11 @@ def test_exactly_k_slots_even_with_ties():
     assert pd.Series(chosen).groupby(np.repeat([1, 2], 20)).sum().tolist() == [5, 5]
 
 
+def test_slots_can_change_by_week():
+    chosen = ev.top_k(SCORE, WEEK, np.repeat([1, 3], 4))
+    assert chosen.tolist() == [True, False, False, False, True, True, True, False]
+
+
 def test_paired_bootstrap_of_identical_methods_is_zero():
     h = ev.weekly_hits(FLOOD, ev.top_k(SCORE, WEEK, 1), WEEK)
     assert ev.bootstrap(h, h, n=200) == {"value": 0, "low": 0, "high": 0}

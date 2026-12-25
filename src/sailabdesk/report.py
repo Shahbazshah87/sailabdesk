@@ -15,7 +15,8 @@ def update_readme(r, stage, path=ROOT / "README.md"):
     parts = [f"## {s['title']}", *s["intro"], f"![Share of flooded district-weeks covered by each method](figures/{stage}_coverage.png)"]
     for t in s["tables"]:
         parts += [f"### {t['title']}", _table(t)] + ([t["note"]] if t.get("note") else [])
-    parts.append(f"![Coverage by number of slots](figures/{stage}_slots.png)")
+    parts += [f"![Coverage by number of slots](figures/{stage}_slots.png)",
+              f"![Slots used and floods reported, week by week](figures/{stage}_timing.png)"]
     text = path.read_text(encoding="utf-8")
     new, n = re.subn(r"(<!-- results:start -->\n).*?(\n<!-- results:end -->)",
                      lambda m: m[1] + "\n\n".join(parts) + m[2], text, flags=re.S)

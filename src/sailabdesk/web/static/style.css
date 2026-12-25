@@ -39,6 +39,7 @@ button.primary { background: var(--q3); border-color: var(--q3); color: var(--su
 .filters input[type=number] { width: 9ch; }
 .pair { display: flex; gap: 8px; }
 .filters .check { display: flex; gap: 8px; align-items: center; min-height: 36px; color: var(--ink); }
+#plan { margin: 0 0 4px; }
 #summary { margin: 0 0 16px; color: var(--ink2); min-height: 1.5em; }
 .columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); gap: 16px; align-items: start; }
 .card { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 16px; margin-bottom: 16px; }

@@ -39,6 +39,29 @@ def test_steady_list():
     assert (free == ev.top_k(s, p.week, 2)).all()
 
 
+def _season(year, e):
+    w = pd.date_range(f"{year}-06-03", periods=len(e), freq="7D")
+    return pd.DataFrame({"week": np.repeat(w, 2), "week_of_season": np.repeat(range(len(e)), 2)}), np.repeat(np.array(e) / 2, 2)
+
+
+def test_season_slots_by_hand():
+    p, s = _season(2024, [1, 6, 2])
+    normal = pd.Series([2.0, 2.0, 2.0])
+    # budget 15: 15*1/(1+4)=3, then 12*6/(6+2)=9, then the last 3
+    assert models.season_slots(p, s, normal, 5)[::2].tolist() == [3, 9, 3]
+
+
+def test_season_slots_never_look_ahead_or_overspend():
+    rng = np.random.default_rng(0)
+    normal = pd.Series(rng.random(18) * 9 + 1)
+    for _ in range(50):
+        e = rng.gamma(1, 10, 18)
+        a = models.season_slots(*_season(2024, e), normal, 5)[::2]
+        e2 = np.r_[e[:9], rng.gamma(1, 40, 9)]                       # a different second half
+        b = models.season_slots(*_season(2024, e2), normal, 5)[::2]
+        assert a.sum() <= 90 and a.min() >= 0 and (a[:9] == b[:9]).all()
+
+
 def test_lock_opens_once(tmp_path):
     rec = tmp_path / "results/opened.json"
     git = lambda *a: "abc" if a[0] == "rev-parse" else ""

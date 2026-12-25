@@ -12,6 +12,7 @@ const UR = {
   "Preparing {k} of {n} districts for the week after {d}.": "{d} کے بعد والے ہفتے کے لیے {n} میں سے {k} اضلاع کی تیاری۔",
   "News reported floods in {f} districts; this list covered {h}.": "خبروں کے مطابق {f} اضلاع میں سیلاب آیا؛ اس فہرست میں ان میں سے {h} شامل تھے۔",
   "Always choosing the usual {k} would have covered {u}.": "ہمیشہ وہی {k} عام اضلاع چننے سے {u} شامل ہوتے۔",
+  "Forecast timing: use {n} of the season's {b} slots this week.": "پیش گوئی کے مطابق پورے موسم کی {b} اضلاع کی گنجائش میں سے اس ہفتے {n} استعمال کریں۔", "Use {n}": "{n} چنیں",
   "No floods were reported that week.": "اس ہفتے کوئی سیلاب رپورٹ نہیں ہوا۔",
   "This week could not be loaded. Restart the website and try again.": "یہ ہفتہ نہیں کھل سکا۔ ویب سائٹ دوبارہ چلا کر کوشش کریں۔",
   "The website data could not be loaded. Run scripts/run_all.py, then reload.": "ویب سائٹ کا ڈیٹا نہیں کھل سکا۔ scripts/run_all.py چلائیں، پھر صفحہ دوبارہ کھولیں۔",

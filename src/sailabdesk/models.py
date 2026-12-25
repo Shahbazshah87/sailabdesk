@@ -13,7 +13,7 @@ from sklearn.preprocessing import StandardScaler
 from .features import GROUPS, HISTORY, RAIN, RIVER
 
 FEATURES = HISTORY + RAIN + RIVER
-C_GRID = [0.003, 0.03, 0.3, 3]
+C_GRID = [0.0001, 0.0003, 0.001, 0.003, 0.03, 0.3, 3]
 LGB_GRID = [dict(num_leaves=l, min_child_samples=m, n_estimators=n, reg_lambda=r)
             for l, m, n, r in itertools.product([4, 8, 16], [40, 120], [100, 250], [1, 20])]
 
@@ -142,4 +142,33 @@ def weekly_changes(p, chosen):
     return pd.Series(out, dtype=float)
 
 
-__all__ = ["FEATURES", "GROUPS", "SIMPLE", "Logistic", "Boosted", "Platt", "tune", "steady_list", "weekly_changes"]
+# ------------------------------------------------- one budget for the whole season
+def _expected(p, score):
+    """Expected number of flooded districts, by year and week of season."""
+    return pd.Series(np.asarray(score)).groupby([p.week.dt.year.to_numpy(), p.week_of_season.to_numpy()]).sum()
+
+
+def normal_season(p, score):
+    """What an average past season looks like to the model, smoothed over three weeks."""
+    return _expected(p, score).unstack(0).mean(axis=1).rolling(3, center=True, min_periods=1).mean()
+
+
+def season_slots(p, score, normal, per_week):
+    """Slots for each row's week, from a season budget of `per_week` times the number of weeks.
+
+    Each Monday spends the share of the remaining budget that this week's expected floods
+    make up of this week plus a normal rest of the season. Later weeks are never looked at.
+    """
+    plan = {}
+    for year, e in _expected(p, score).groupby(level=0):
+        e = e.droplevel(0).sort_index()
+        left = per_week * len(e)
+        for w, now in e.items():
+            total = now + normal[normal.index > w].sum()
+            plan[year, w] = int(round(left * now / total)) if total > 0 else 0
+            left -= plan[year, w]
+    return np.array([plan[k] for k in zip(p.week.dt.year, p.week_of_season)])
+
+
+__all__ = ["FEATURES", "GROUPS", "SIMPLE", "Logistic", "Boosted", "Platt", "tune", "steady_list", "weekly_changes",
+           "normal_season", "season_slots"]

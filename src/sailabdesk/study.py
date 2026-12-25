@@ -40,6 +40,7 @@ def fit_final(panel, settings, cfg):
     for n, f in SETS.items():
         m = models.Boosted(f, settings["models"][n]["lgb"], cfg["seed"]).fit(fit)
         out[n] = (m, models.Platt().fit(m.predict(cal), cal.flooded))
+    out["normal"] = models.normal_season(fit, out["all"][0].predict(fit))
     out["logistic"] = (models.Logistic(SETS["all"], settings["models"]["all"]["C"]).fit(fit), None)
     return out
 
@@ -56,7 +57,7 @@ def score_all(p, fitted, settings):
     return s
 
 
-def evaluate_years(p, scores, settings, cfg, seed):
+def evaluate_years(p, scores, settings, cfg, seed, normal):
     k = cfg["budget"]["primary"]
     r = {"weeks": int(p.week.nunique()), "flooded_district_weeks": int(p.flooded.sum()), "coverage": {}, "average_precision": {}}
     hits = {}
@@ -78,6 +79,24 @@ def evaluate_years(p, scores, settings, cfg, seed):
                          for n in ("Usual districts", "Highest forecast", "LightGBM")}
     r["people"] = {n: ev.bootstrap(_hits(p, ev.top_k(scores[n], p.week, k, seed), p.population), seed=seed)
                    for n in ("Usual districts", "Highest forecast", "LightGBM")}
+    usual_people, model_people = (_hits(p, ev.top_k(scores[n], p.week, k, seed), p.population) for n in ("Usual districts", "LightGBM"))
+    r["people_change"] = ev.bootstrap(model_people, usual_people, seed=seed)
+    # H4: the same number of slots over the season, with the forecast deciding when to use them
+    n = models.season_slots(p, scores["LightGBM"], normal, k)
+    used = pd.Series(n, index=p.week).groupby(level=0).first()
+    base = hits["Usual districts", k]
+    arms = {"Usual districts, five a week": ("Usual districts", k), "LightGBM, five a week": ("LightGBM", k),
+            "Usual districts, forecast timing": ("Usual districts", n), "LightGBM, forecast timing": ("LightGBM", n)}
+    timed = _hits(p, ev.top_k(scores["LightGBM"], p.week, n, seed))
+    rate = lambda h, slots: pd.DataFrame({"hit": h["hit"], "all": slots}, index=h.index)
+    r["H4"] = {"coverage_change": ev.bootstrap(timed, base, seed=seed),
+               "slots_that_hit_change": ev.bootstrap(rate(timed, used), rate(base, k), seed=seed),
+               "budget": int(k * len(used)), "arms": {}, "by_week": [
+                   {"week": f"{w:%Y-%m-%d}", "slots": int(used[w]), "flooded": int(base["all"][w])} for w in used.index]}
+    for name, (m, kk) in arms.items():
+        chosen = ev.top_k(scores[m], p.week, kk, seed)
+        r["H4"]["arms"][name] = {"slots": int(chosen.sum()), **ev.bootstrap(_hits(p, chosen), seed=seed),
+                                 "people": ev.coverage(_hits(p, chosen, p.population))}
     # H3: steady list, bootstrapped over weeks
     s = scores["LightGBM"]
     free, steady = (models.steady_list(p, s, k, m) for m in (0, settings["margin"]))
@@ -101,9 +120,10 @@ def evaluate_years(p, scores, settings, cfg, seed):
 
 
 def verdicts(r):
-    h3 = r["H3"]
+    h3, h4 = r["H3"], r["H4"]
     return {"H1": r["H1"]["low"] > 0, "H2": r["H2"]["low"] > 0,
-            "H3": h3["fewer_changes"]["low"] >= MIN_CUT and h3["coverage_change"]["low"] > -MAX_LOSS}
+            "H3": h3["fewer_changes"]["low"] >= MIN_CUT and h3["coverage_change"]["low"] > -MAX_LOSS,
+            "H4": h4["coverage_change"]["low"] > 0 and h4["slots_that_hit_change"]["low"] > 0}
 
 
 def _save(name, obj):
@@ -117,7 +137,7 @@ def validate(cfg):
     settings = choose_settings(panel, cfg)
     fitted = fit_final(panel, settings, cfg)
     p24 = panel[panel.split == "calibrate"].reset_index(drop=True)
-    r = evaluate_years(p24, score_all(p24, fitted, settings), settings, cfg, cfg["seed"])
+    r = evaluate_years(p24, score_all(p24, fitted, settings), settings, cfg, cfg["seed"], fitted["normal"])
     raw = fitted["all"][0].predict(p24)
     r["calibration_in_sample"] = {"brier_before": brier_score_loss(p24.flooded, raw),
                                   "brier_after": brier_score_loss(p24.flooded, fitted["all"][1].predict(raw))}
@@ -141,7 +161,14 @@ def make_site(cfg, panel, settings, fitted, results, stage):
     years = cfg["split"]["tune"] + cfg["split"]["calibrate"] + (cfg["split"]["test"] if stage == "test" else [])
     p = panel[panel.week.dt.year.isin(years)].reset_index(drop=True)
     p["usual"] = ev.top_k(p[settings["usual_column"]], p.week, cfg["budget"]["primary"], cfg["seed"])
-    publish.write(cfg, p, website_models(panel, settings, fitted, cfg), results, stage)
+    model = website_models(panel, settings, fitted, cfg)
+    early = panel[panel.split == "train"]
+    first = models.normal_season(early, model.models[2023][0].predict(early))     # 2023 must not see itself
+    p["planned"] = 0
+    for y, q in p.groupby(p.week.dt.year):
+        p.loc[q.index, "planned"] = models.season_slots(q, model.models[y][0].predict(q), first if y == 2023 else fitted["normal"],
+                                                        cfg["budget"]["primary"])
+    publish.write(cfg, p, model, results, stage)
 
 
 def test(cfg):
@@ -152,7 +179,7 @@ def test(cfg):
     testlock.open_test()
     full = features.build(cfg, include_test=True)
     p = full[full.split == "test"].reset_index(drop=True)
-    r = evaluate_years(p, score_all(p, fitted, settings), settings, cfg, cfg["seed"])
+    r = evaluate_years(p, score_all(p, fitted, settings), settings, cfg, cfg["seed"], fitted["normal"])
     r["verdicts"] = verdicts(r)
     _save("test.json", r)
     p.assign(**{f"score_{n}": s for n, s in score_all(p, fitted, settings).items()}).to_parquet(cfg["data_dir"] / "test_scores.parquet")
