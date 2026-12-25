@@ -1,8 +1,9 @@
 """Put the numbers into the README straight from the result file."""
+import json
 import re
 
 from .config import ROOT
-from .figures import site_results
+from .figures import draw, site_results
 
 
 def _table(t):
@@ -23,3 +24,15 @@ def update_readme(r, stage, path=ROOT / "README.md"):
     if n != 1:
         raise RuntimeError("README result markers are missing")
     path.write_text(new, encoding="utf-8")
+
+
+def rewrite(cfg, stage):
+    """Redraw figures and text from the saved results. Nothing is computed again."""
+    r = json.loads((ROOT / f"results/{stage}.json").read_text(encoding="utf-8"))
+    draw(r, stage)
+    update_readme(r, stage)
+    f = cfg["data_dir"] / "site/site.json"
+    site = json.loads(f.read_text(encoding="utf-8"))
+    if site["stage"] != stage:
+        raise RuntimeError(f"the website holds {site['stage']} data, not {stage}")
+    f.write_text(json.dumps(site | {"results": site_results(r, stage)}, ensure_ascii=False), encoding="utf-8")

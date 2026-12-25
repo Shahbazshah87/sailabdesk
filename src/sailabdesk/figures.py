@@ -74,7 +74,7 @@ def draw(r, stage):
     plt.close(fig)
 
     weeks = r["H4"]["by_week"]
-    fig, ax = _axes(h=3.6)
+    fig, ax = _axes(h=3.9)
     x = range(len(weeks))
     ax.bar(x, [w["flooded"] for w in weeks], width=0.75, color="#c9c9c9", zorder=2, label="Districts with a reported flood")
     for y in sorted({w["week"][:4] for w in weeks}):              # a line per season
@@ -86,7 +86,7 @@ def draw(r, stage):
     names = {"06": "Jun", "07": "Jul", "08": "Aug", "09": "Sep"}
     ax.set_xticks(starts, [names[weeks[i]["week"][5:7]] + (f"\n{weeks[i]['week'][:4]}" if weeks[i]["week"][5:7] == "06" else "") for i in starts])
     ax.yaxis.grid(True, color=GRID, zorder=0)
-    ax.legend(frameon=False, loc="upper left", labelcolor=INK)
+    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.16), ncols=3, labelcolor=INK)
     ax.set_title(f"The same season budget, spent when floods are forecast, {_period(stage)}", loc="left", color=INK, fontsize=11)
     fig.savefig(out / f"{stage}_timing.png", dpi=170)
     plt.close(fig)
@@ -124,7 +124,11 @@ def site_results(r, stage):
             f"In these {r['weeks']} monsoon weeks, news reported {r['flooded_district_weeks']} flooded district-weeks. "
             f"With five slots a week, the usual districts put {hits['Usual districts']:.1f} of the five on a district that flooded; LightGBM put {hits['LightGBM']:.1f}.",
             "The model had never seen these years. The flood records end on 1 August 2026, so 2026 counts only the eight weeks up to the one starting on 20 July." if test else
-            "These are validation results. The test years, 2025 and 2026, have not been opened, so treat the numbers as provisional."],
+            "These are validation results. The test years, 2025 and 2026, have not been opened, so treat the numbers as provisional."] + ([
+            # written after the single test run; the numbers behind it are in the tables
+            "In short: the model beat the usual districts by a small but clear margin, and river forecasts helped a little. "
+            "It reached fewer people, because the usual list is five big cities. Letting the forecast choose the weeks looked better, but was not proven."]
+            if test else []),
         "tables": [
             {"title": "Share of flooded district-weeks covered with five slots", "bars": [{"name": m, **cov[m]} for m in MAIN],
              "head": ["Method", "Covered", "95% interval", "Slots that hit, out of 5"],

@@ -2,6 +2,7 @@
 
   uv run python scripts/run_all.py            download, check on 2024, build the website data
   uv run python scripts/run_all.py --test     open the test years (once, after pre-registration)
+  uv run python scripts/run_all.py --report   redraw the final figures and text from saved results
   uv run python scripts/run_all.py --smoke    quick check on made-up data, no download
   uv run python scripts/run_all.py --serve    start the website at http://127.0.0.1:8000
   uv run python scripts/run_all.py --export   write a read-only copy of the website to dist/
@@ -59,7 +60,7 @@ def export(cfg):
 
 def main():
     a = argparse.ArgumentParser()
-    for f in ("test", "smoke", "serve", "export"):
+    for f in ("test", "report", "smoke", "serve", "export"):
         a.add_argument(f"--{f}", action="store_true")
     a = a.parse_args()
     if a.smoke:
@@ -68,6 +69,10 @@ def main():
         import uvicorn
         from sailabdesk.web.app import create_app
         uvicorn.run(create_app(), host="127.0.0.1", port=8000)
+        return
+    if a.report:
+        from sailabdesk import report
+        report.rewrite(config.load(), "test")
         return
     if a.export:
         export(config.load())

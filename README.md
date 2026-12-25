@@ -2,11 +2,23 @@
 
 **If a disaster agency can prepare only five districts this week, which five?**
 
-*Sailab* is Urdu for flood. Pakistan has 158 districts in this study, and in a bad monsoon week 20 to 40 of them flood. Boats, tents and staff can reach only a few in advance. SailabDesk ranks districts each Monday from river forecasts, rain forecasts and past flood reports, and lets an officer accept or override each suggestion with a reason.
+*Sailab* is Urdu for flood. Pakistan has 158 districts in this study. In the worst weeks of 2024 and 2025, news reported floods in 60 to 90 of them. Boats, tents and staff can reach only a few in advance. SailabDesk ranks districts each Monday from river forecasts, rain forecasts and past flood reports, and lets an officer accept or override each suggestion with a reason.
 
 It has three parts: a data pipeline that runs on an ordinary laptop, a pre-registered study of whether the ranking beats simply choosing the usual districts, and a website that replays past weeks.
 
 > Research demo. It is not a flood warning and must not be used for real evacuations or relief.
+
+## What it found
+
+The test years, 2025 and 2026, were opened once, after the hypotheses, rules and code were fixed.
+
+- **The model beat the usual districts, by a little.** With 130 slots over 26 weeks, 79 of the model's went to a district that flooded, against 64 for always choosing the same five. That is 1.6 points more coverage (95% interval 0.4 to 3.2).
+- **River forecasts helped, by less.** They added 0.9 points (0.2 to 1.5).
+- **The list can be steadier.** Ignoring small leads cut weekly changes by 63% and cost 0.3 points (−1.0 to 0.3).
+- **Letting the forecast decide when to use the slots was not proven.** It covered 2.3 points more, but the interval runs from −0.1 to 4.8. The rule had used all its slots by mid-September 2025, while floods were still being reported.
+- **By people, the simple list won.** The usual five are Lahore, Rawalpindi, Islamabad, Peshawar and Karachi. Counting everyone in a flooded district, they covered 23.7% against the model's 14.8%. The model spreads help to smaller districts, which the usual list never reaches.
+
+So neither list is simply better. The choice depends on whether the aim is to reach more flooded districts or more people.
 
 <!-- results:start -->
 ## Results for 2025–2026 (test years)
@@ -14,6 +26,8 @@ It has three parts: a data pipeline that runs on an ordinary laptop, a pre-regis
 In these 26 monsoon weeks, news reported 940 flooded district-weeks. With five slots a week, the usual districts put 2.5 of the five on a district that flooded; LightGBM put 3.0.
 
 The model had never seen these years. The flood records end on 1 August 2026, so 2026 counts only the eight weeks up to the one starting on 20 July.
+
+In short: the model beat the usual districts by a small but clear margin, and river forecasts helped a little. It reached fewer people, because the usual list is five big cities. Letting the forecast choose the weeks looked better, but was not proven.
 
 ![Share of flooded district-weeks covered by each method](figures/test_coverage.png)
 
@@ -76,6 +90,19 @@ Remote districts get less news coverage, so their floods are under-counted and a
 ![Slots used and floods reported, week by week](figures/test_timing.png)
 <!-- results:end -->
 
+### How this compares with 2024
+
+| | 2024, before the test | 2025–2026, the test |
+|---|---|---|
+| H1: model minus usual districts | +0.7 points (−1.6 to 3.0) | +1.6 points (0.4 to 3.2) |
+| H2: with minus without river forecasts | +1.7 points (0.7 to 2.7) | +0.9 points (0.2 to 1.5) |
+| H3: coverage lost by a steadier list | −0.9 points (−3.8 to 0.9) | −0.3 points (−1.0 to 0.3) |
+| H4: forecast timing minus five a week | +1.9 points (−2.0 to 4.3) | +2.3 points (−0.1 to 4.8) |
+
+H4 asks for both of its intervals to lie above zero. The share of slots that hit did (+16.9 points, 8.2 to 24.9); coverage just missed, so H4 counts as not supported.
+
+**A stricter look, added after the test.** Asking four questions gives four chances to be lucky. With wider 98.75% intervals, H1 still lies just above zero (0.1 to 3.8) and H2 touches it (0.0 to 1.7). Treat the river result as likely rather than settled.
+
 ## Run it
 
 You need [uv](https://docs.astral.sh/uv/). The first run downloads about 2.6 GB and keeps under 1 GB.
@@ -89,7 +116,7 @@ uv run python scripts/run_all.py --smoke    # tests on made-up data, no download
 
 The website is in English and Urdu, except the results page, which is in English only. In the exported copy, decisions stay in the visitor's own browser and the what-if sliders are switched off.
 
-`--test` opens the test years. It works once: see [the rules](#rules-fixed-before-the-test-years-were-opened).
+To repeat the test from scratch, run `git checkout prereg` first and then `--test`. `--test` opens the test years. It works once: see [the rules](#rules-fixed-before-the-test-years-were-opened).
 
 ## Study design
 
@@ -177,12 +204,16 @@ The global river archive is about 170 GB uncompressed. The pipeline finds the 84
 - **News is a noisy record.** Google's own review found about 60% of reports had both place and date exactly right. Remote districts are under-reported, so "no report" does not mean "no flood".
 - **Reporting grew over time.** There are far more reports from 2022 onwards than before.
 - **River forecasts were re-run after the fact.** Google says its model was trained mainly on 1980–2023 records. The training years here overlap that; the test years do not.
+- **The gains are small.** Fifteen more slots out of 130 reached a flooded district.
 - **The test is one full monsoon and part of another.** The flood records end on 1 August 2026, before the usual August peak, so 2026 counts only eight weeks.
 - **Five slots cannot cover a national disaster.** The best possible coverage is shown beside every result.
 
 ## Deviations
 
-None so far.
+No change to the data, models, rules or hypotheses after the test years were opened. Two additions came later:
+
+- The stricter 98.75% intervals above.
+- Presentation only: the legend of the timing chart was moved, a one-paragraph summary was added to the results, and `--report` was added to redraw them from the saved numbers.
 
 ## Tests
 
