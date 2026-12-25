@@ -73,7 +73,11 @@ class Desk:
         self.brief = [self.code[i] for i in self.order[:self.k + 3]]
         lines = [f"{f['rank']}. {c}: chance {f.get(self.FACTS['chance'][0])}%, river {f.get(self.FACTS['river'][0], 'no data')}% of flood level, rain {f.get(self.FACTS['rain_ratio'][0], 'no data')} times normal"
                  for c in self.brief for f in [self.facts(c)]]
-        return f"The list for this week (help goes to the first {self.k}):\n" + "\n".join(lines[:self.k]) + "\nJust outside the list:\n" + "\n".join(lines[self.k:])
+        return f"The list for this week (help goes to the first {self.k}):\n" + "\n".join(lines[:self.k]) + "\nJust outside the list:\n" + "\n".join(lines[self.k:]) + self._notes()
+
+    def _notes(self):
+        n = [f"{c}: {str(t)[:300]}" for c, t in zip(self.code, self.rows["note"]) if t] if "note" in self.rows else []
+        return "\nNotes typed by staff:\n" + "\n".join(n) if n else ""
 
     # ----------------------------------------------------------------- tools
     def look_at(self, districts):

@@ -54,7 +54,7 @@ def baselines():
                 print(name, year, pick, f"{time.time() - t:.0f} s", flush=True)
 
 
-def step(key, work):
+def once(key, work):
     """Run one piece of training, or read it back if it was done before."""
     f = OUT / "runs" / f"{key}.npz"
     if not f.exists():
@@ -89,9 +89,9 @@ def network(years):
                 net, _ = nw.train(data, rows["fit"], s, cfg["seed"] + i, use_map, epochs)
                 return {"logit": nw.predict(net, data, rows["score"], use_map), "numbers": sum(w.numel() for w in net.parameters())}
 
-            tried = [{"settings": s} | {k: v.item() for k, v in step(f"{name}_{year}_try{i}", lambda: tune(s)).items()} for i, s in enumerate(nw.SETTINGS)]
+            tried = [{"settings": s} | {k: v.item() for k, v in once(f"{name}_{year}_try{i}", lambda: tune(s)).items()} for i, s in enumerate(nw.SETTINGS)]
             best = max(tried, key=lambda t: t["average_precision"])
-            runs = [step(f"{name}_{year}_fit{i}", lambda: fit(best["settings"], best["epochs"], i)) for i in range(5)]
+            runs = [once(f"{name}_{year}_fit{i}", lambda: fit(best["settings"], best["epochs"], i)) for i in range(5)]
             s = pd.DataFrame(np.mean([r["logit"] for r in runs], axis=0), index=weeks[rows["score"]], columns=ids).stack()
             q = p[p.week.dt.year == year]
             save(name, year, p, s.loc[pd.MultiIndex.from_arrays([q.week, q.district])].to_numpy(), **best, tried=tried, numbers=int(runs[0]["numbers"]))
