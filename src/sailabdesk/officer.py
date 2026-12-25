@@ -64,6 +64,8 @@ class Desk:
                 out[label] = "yes" if v else "no"
             elif v == v:                                   # leave out what is missing
                 out[label] = round(float(v)) if nd == 0 else round(float(v), nd)
+        if r.get("note"):
+            out["staff note"] = str(r["note"])[:300]
         self.shown.setdefault(code, {}).update(out)
         return {"district": code, "rank": self.order.index(self.at[code]) + 1, "on the list": "yes" if code in self.listed else "no", **out}
 

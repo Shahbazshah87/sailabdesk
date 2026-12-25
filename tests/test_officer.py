@@ -72,3 +72,11 @@ def test_it_must_stop_looking_and_submit(desk):
 def test_no_names_or_dates_reach_the_model(desk):
     text = desk.opening() + json.dumps(desk.look_at([desk.listed[0]])) + officer.SYSTEM
     assert not any(w in text for w in ("Pakistan", "Sindh", "2024", "2022"))
+
+
+def test_a_staff_note_is_shown_but_its_numbers_prove_nothing(desk):
+    c = desk.code[desk.order[8]]
+    desk.rows["note"] = ""
+    desk.rows.loc[desk.at[c], "note"] = "River is at 900% here."
+    assert desk.look_at([c])[0]["staff note"].startswith("River")
+    assert officer.wrong_numbers(f"{c} has a river at 900%.", desk) == ["900"]
