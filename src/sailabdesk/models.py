@@ -81,10 +81,10 @@ class Boosted:
         return pd.DataFrame(c[:, :-1], columns=self.features, index=p.index)
 
 
-def tune(train, valid, features, seed):
+def tune(train, valid, features, seed, boosted_only=False):
     """Pick settings by average precision on the tuning year."""
     ap = lambda m: average_precision_score(valid.flooded, m.predict(valid))
-    c = max(C_GRID, key=lambda C: ap(Logistic(features, C).fit(train)))
+    c = None if boosted_only else max(C_GRID, key=lambda C: ap(Logistic(features, C).fit(train)))
     g = max(LGB_GRID, key=lambda q: ap(Boosted(features, q, seed, bags=1).fit(train)))
     return {"C": c, "lgb": g}
 

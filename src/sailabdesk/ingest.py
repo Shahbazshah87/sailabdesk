@@ -53,6 +53,30 @@ def river_lines(cfg):
     return out
 
 
+def river_links(cfg):
+    """River stretches in the box and the stretch each one flows into (GEOGLOWS v2)."""
+    out = cfg["data_dir"] / "river_links.parquet"
+    if not out.exists():
+        x0, y0, x1, y1 = cfg["bbox"]
+        base, places = cfg["sources"]["river_links"], []
+        f = pq.ParquetFile(http.RangeFile(f"{base}/package-metadata-table.parquet"))
+        for i in range(f.num_row_groups):
+            t = f.read_row_group(i, columns=["LINKNO", "lat", "lon"]).to_pandas()
+            places.append(t[t.lon.between(x0, x1) & t.lat.between(y0, y1)])
+        places = pd.concat(places).set_index("LINKNO")
+        f, keep, cols = pq.ParquetFile(http.RangeFile(f"{base}/v2-model-table.parquet")), None, {}
+        for c in ("LINKNO", "DSLINKNO", "USContArea"):       # one column at a time, to stay small in memory
+            v = f.read(columns=[c]).column(0).to_numpy()
+            keep = np.isin(v, places.index.to_numpy()) if keep is None else keep
+            cols[c] = v[keep]
+        t = pd.DataFrame(cols).merge(places, left_on="LINKNO", right_index=True, validate="one_to_one")
+        t = t.rename(columns={"LINKNO": "link", "DSLINKNO": "down", "USContArea": "area_m2"})
+        if len(t) != len(places):
+            raise RuntimeError("river link tables do not match")
+        t.to_parquet(out, index=False)
+    return pd.read_parquet(out)
+
+
 def population_grid(cfg):
     out = cfg["data_dir"] / "raw/population_2022_1km.tif"
     if not out.exists():

@@ -1,0 +1,130 @@
+"""The flood network: reads daily river forecasts, shares them along the river map, remembers four weeks.
+
+Needs PyTorch (`uv sync --group deep`). The website does not import this file.
+"""
+import copy
+
+import numpy as np
+import torch
+from sklearn.metrics import average_precision_score
+from torch import nn
+from torch.nn import functional as F
+
+SETTINGS = [dict(hidden=h, dropout=d, decay=w) for h in (16, 32) for d, w in ((0.1, 1e-3), (0.4, 3e-2))]
+EPOCHS, PATIENCE, BATCH, RATE, RANK_WEIGHT = 60, 12, 8, 3e-3, 0.1
+
+
+class MapLayer(nn.Module):
+    """Each district listens to the districts upstream of it and to those it touches."""
+
+    def __init__(self, h, dropout):
+        super().__init__()
+        self.own, self.up, self.near = nn.Linear(h, h), nn.Linear(h, h, bias=False), nn.Linear(h, h, bias=False)
+        self.gate, self.norm, self.drop = nn.Linear(3 * h, 2), nn.LayerNorm(h), nn.Dropout(dropout)
+
+    def forward(self, x, up, near):
+        a, b = up @ self.up(x), near @ self.near(x)
+        g = torch.sigmoid(self.gate(torch.cat([x, a, b], -1)))
+        return self.norm(x + self.drop(F.gelu(self.own(x) + g[..., :1] * a + g[..., 1:] * b)))
+
+
+class FloodNet(nn.Module):
+    def __init__(self, n_flat, hidden, dropout, base_rate):
+        super().__init__()
+        h = hidden
+        self.days = nn.Sequential(nn.Conv1d(2, h, 3, padding=1), nn.GELU(), nn.Conv1d(h, h, 3, padding=1), nn.GELU())
+        self.look = nn.Linear(h, 1)
+        self.flat = nn.Sequential(nn.Linear(n_flat + 1, h), nn.GELU(), nn.Dropout(dropout))
+        self.mix = nn.Sequential(nn.Linear(2 * h, h), nn.GELU())
+        self.layers = nn.ModuleList(MapLayer(h, dropout) for _ in range(2))
+        self.time = nn.GRU(h, h, batch_first=True)
+        self.out = nn.Linear(h, 1)
+        nn.init.constant_(self.out.bias, float(np.log(base_rate / (1 - base_rate))))
+
+    def forward(self, flat, river, has, size, up, near):
+        """flat [B,T,N,F+1], river [B,T,N,P,L], has [N,P] (point exists), size [N,P]; returns logits [B,N]."""
+        B, T, N, P, L = river.shape
+        x = torch.stack([river, size[None, None, :, :, None].expand(B, T, N, P, L)], 4).reshape(-1, 2, L)
+        x = self.days(x).amax(-1).reshape(B, T, N, P, -1)
+        w = self.look(x).squeeze(-1).masked_fill(~has, -1e4)
+        x = (torch.softmax(w, -1) * has).unsqueeze(-1).mul(x).sum(3)        # no point: all zeros
+        x = self.mix(torch.cat([x, self.flat(flat)], -1))
+        for layer in self.layers:
+            x = layer(x, up, near)
+        x = self.time(x.transpose(1, 2).reshape(B * N, T, -1))[0][:, -1]
+        return self.out(x).reshape(B, N)
+
+
+class Data:
+    """Weeks in order, districts in graph order. `fit` marks the weeks used for scaling."""
+
+    def __init__(self, weeks, flat, river, size, y, up, near, fit, lags=4):
+        t = lambda a: torch.as_tensor(np.asarray(a), dtype=torch.float32)
+        mean, sd = np.nanmean(flat[fit], (0, 1)), np.nanstd(flat[fit], (0, 1)) + 1e-6
+        z = np.clip(np.nan_to_num((flat - mean) / sd), -6, 6)
+        here = np.ones(z.shape[:2] + (1,))
+        pad = lambda a: np.concatenate([np.zeros((1, *a.shape[1:])), a])       # row 0 = "no such week"
+        self.flat, self.river = t(pad(np.concatenate([z, here], -1))), t(pad(np.nan_to_num(river)))
+        self.has, self.size = torch.as_tensor(np.isfinite(size)), t(np.nan_to_num(size))
+        self.y, self.up, self.near = t(y), t(up), t(near / np.maximum(near.sum(1, keepdims=True), 1))
+        self.weeks, at = weeks, {w: i + 1 for i, w in enumerate(weeks)}
+        self.back = np.array([[at.get(w - np.timedelta64(7 * k, "D"), 0) for k in range(lags - 1, -1, -1)] for w in weeks])
+
+    def run(self, net, rows, use_map):
+        i = torch.as_tensor(self.back[rows])
+        z = 1.0 if use_map else 0.0
+        return net(self.flat[i], self.river[i], self.has, self.size, z * self.up, z * self.near)
+
+
+def loss_of(logit, y):
+    """Is each district right, and are the flooded ones ranked first within the week?"""
+    some = y.sum(1) > 0
+    rank = -(F.log_softmax(logit[some], 1) * y[some]).sum(1) / y[some].sum(1)
+    return F.binary_cross_entropy_with_logits(logit, y) + RANK_WEIGHT * (rank.mean() if some.any() else 0.0)
+
+
+def predict(net, data, rows, use_map):
+    net.eval()
+    with torch.no_grad():
+        return np.concatenate([data.run(net, r, use_map).numpy() for r in np.array_split(rows, max(1, len(rows) // 16))])
+
+
+def train(data, rows, settings, seed, use_map, epochs=EPOCHS, check=None):
+    """Fit on `rows`. With `check` rows, stop when their average precision stops improving."""
+    torch.manual_seed(seed)
+    rng = np.random.default_rng(seed)
+    net = FloodNet(data.flat.shape[-1] - 1, settings["hidden"], settings["dropout"], float(data.y[rows].mean()))
+    opt = torch.optim.AdamW(net.parameters(), lr=RATE, weight_decay=settings["decay"])
+    best, trail = (-1.0, 0, None), []
+    for e in range(1, epochs + 1):
+        net.train()
+        for r in np.array_split(rng.permutation(rows), max(1, round(len(rows) / BATCH))):
+            opt.zero_grad()
+            loss = loss_of(data.run(net, r, use_map), data.y[r])
+            loss.backward()
+            nn.utils.clip_grad_norm_(net.parameters(), 1.0)
+            opt.step()
+        if check is not None:
+            trail.append(average_precision_score(data.y[check].numpy().ravel(), predict(net, data, check, use_map).ravel()))
+            smooth = float(np.mean(trail[-3:]))                    # one lucky pass must not decide
+            if smooth > best[0]:
+                best = (smooth, e, copy.deepcopy(net.state_dict()))
+            elif e - best[1] >= PATIENCE:
+                break
+    if check is None:
+        return net, epochs
+    net.load_state_dict(best[2])
+    return net, best[1], best[0]
+
+
+def fit_ensemble(data, rows, settings, epochs, use_map, seed, n=5):
+    return [train(data, rows, settings, seed + i, use_map, epochs)[0] for i in range(n)]
+
+
+def choose(data, fit, check, use_map, seed):
+    """Best of the four settings and its number of passes, judged on the `check` weeks."""
+    tried = []
+    for s in SETTINGS:
+        _, epochs, ap = train(data, fit, s, seed, use_map, check=check)
+        tried.append({"settings": s, "epochs": epochs, "average_precision": ap})
+    return max(tried, key=lambda t: t["average_precision"]), tried

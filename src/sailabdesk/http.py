@@ -1,4 +1,5 @@
 """Polite HTTP: at most two requests in flight per host, backoff on 429/5xx."""
+import io
 import random
 import threading
 import time
@@ -45,3 +46,33 @@ def get(url, ranges=None, timeout=90, tries=25):
                 raise
         time.sleep(wait)
     raise RuntimeError(f"gave up after {tries} tries: {url}")
+
+
+class RangeFile(io.RawIOBase):
+    """A remote file that downloads only the parts that are read."""
+
+    def __init__(self, url):
+        self.url, self.pos = url, 0
+        self.size = int(get(url, [(0, 0)]).headers["Content-Range"].split("/")[1])
+
+    def readable(self):
+        return True
+
+    def seekable(self):
+        return True
+
+    def tell(self):
+        return self.pos
+
+    def seek(self, offset, whence=0):
+        self.pos = {0: 0, 1: self.pos, 2: self.size}[whence] + offset
+        return self.pos
+
+    def readinto(self, buffer):
+        n = min(len(buffer), self.size - self.pos)
+        if n <= 0:
+            return 0
+        blob = get(self.url, [(self.pos, self.pos + n - 1)]).content
+        buffer[:len(blob)] = blob
+        self.pos += len(blob)
+        return len(blob)

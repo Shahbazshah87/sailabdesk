@@ -10,6 +10,15 @@ dependencies = [
 
 [dependency-groups]
 dev = ["pytest", "httpx"]
+deep = ["torch"]            # only for the flood network; the website does not need it
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [build-system]
 requires = ["hatchling"]

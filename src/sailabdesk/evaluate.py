@@ -30,8 +30,8 @@ def coverage(hits):
     return float(hits["hit"].sum() / hits["all"].sum()) if hits["all"].sum() else float("nan")
 
 
-def bootstrap(hits_a, hits_b=None, n=10000, seed=0):
-    """Coverage of A (or A minus B, paired) with a 95% interval, resampling whole weeks."""
+def bootstrap(hits_a, hits_b=None, n=10000, seed=0, level=0.95):
+    """Coverage of A (or A minus B, paired) with an interval (95% by default), resampling whole weeks."""
     rng = np.random.default_rng(seed)
     if hits_b is not None and not hits_a.index.equals(hits_b.index):
         raise ValueError("paired comparison needs identical weeks")
@@ -45,5 +45,5 @@ def bootstrap(hits_a, hits_b=None, n=10000, seed=0):
     point, dist = coverage(hits_a), stat(hits_a)
     if hits_b is not None:
         point, dist = point - coverage(hits_b), dist - stat(hits_b)
-    lo, hi = np.nanpercentile(dist, [2.5, 97.5])
+    lo, hi = np.nanpercentile(dist, [50 * (1 - level), 50 * (1 + level)])
     return {"value": point, "low": float(lo), "high": float(hi)}
