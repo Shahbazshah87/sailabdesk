@@ -114,7 +114,7 @@ uv run python scripts/run_all.py --export   # read-only copy of the website in d
 uv run python scripts/run_all.py --smoke    # tests on made-up data, no download
 ```
 
-The website is in English and Urdu, except the results page, which is in English only. In the exported copy, decisions stay in the visitor's own browser and the what-if sliders are switched off.
+On Windows, once the website data has been built, you can also double-click `start_website.bat`. The website is in English and Urdu, except the results page, which is in English only. In the exported copy, decisions stay in the visitor's own browser and the what-if sliders are switched off.
 
 To repeat the test from scratch, run `git checkout prereg` first and then `--test`. `--test` opens the test years. It works once: see [the rules](#rules-fixed-before-the-test-years-were-opened).
 
