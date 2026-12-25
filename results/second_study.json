@@ -12,6 +12,11 @@
    "low": 0.07225928676097078,
    "high": 0.10756207313367767
   },
+  "LightGBM with upstream inputs": {
+   "value": 0.09599491417673237,
+   "low": 0.08173985322973684,
+   "high": 0.11553182676359267
+  },
   "Best possible": {
    "value": 0.1729179910998093,
    "low": 0.1408437992576397,
@@ -30,29 +35,40 @@
    "2022": 0.06302521008403361,
    "2023": 0.10899182561307902,
    "2024": 0.09004739336492891
+  },
+  "LightGBM with upstream inputs": {
+   "2021": 0.17142857142857143,
+   "2022": 0.07563025210084033,
+   "2023": 0.11716621253405994,
+   "2024": 0.0995260663507109
   }
  },
  "slots": {
   "3": {
    "Usual districts": 0.05149396058486968,
-   "LightGBM": 0.05467260012714558
+   "LightGBM": 0.05467260012714558,
+   "LightGBM with upstream inputs": 0.059758423394787034
   },
   "10": {
    "Usual districts": 0.13159567705022251,
-   "LightGBM": 0.1424030514939606
+   "LightGBM": 0.1424030514939606,
+   "LightGBM with upstream inputs": 0.1621106166560712
   },
   "20": {
    "Usual districts": 0.23076923076923078,
-   "LightGBM": 0.2517482517482518
+   "LightGBM": 0.2517482517482518,
+   "LightGBM with upstream inputs": 0.270184361093452
   }
  },
  "people": {
   "Usual districts": 0.3366904984245072,
-  "LightGBM": 0.24145759161375868
+  "LightGBM": 0.24145759161375868,
+  "LightGBM with upstream inputs": 0.2346639287671634
  },
  "average_precision": {
   "Usual districts": 0.23633597940934015,
-  "LightGBM": 0.4046182465039127
+  "LightGBM": 0.4046182465039127,
+  "LightGBM with upstream inputs": 0.42543383417509006
  },
  "settings": {
   "lightgbm_2021": {
@@ -85,6 +101,38 @@
     "min_child_samples": 120,
     "n_estimators": 100,
     "reg_lambda": 1
+   }
+  },
+  "lightgbm_upstream_2021": {
+   "settings": {
+    "num_leaves": 4,
+    "min_child_samples": 40,
+    "n_estimators": 250,
+    "reg_lambda": 20
+   }
+  },
+  "lightgbm_upstream_2022": {
+   "settings": {
+    "num_leaves": 8,
+    "min_child_samples": 40,
+    "n_estimators": 250,
+    "reg_lambda": 1
+   }
+  },
+  "lightgbm_upstream_2023": {
+   "settings": {
+    "num_leaves": 8,
+    "min_child_samples": 120,
+    "n_estimators": 100,
+    "reg_lambda": 1
+   }
+  },
+  "lightgbm_upstream_2024": {
+   "settings": {
+    "num_leaves": 16,
+    "min_child_samples": 40,
+    "n_estimators": 250,
+    "reg_lambda": 20
    }
   },
   "usual_2021": {},

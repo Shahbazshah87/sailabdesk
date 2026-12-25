@@ -6,46 +6,36 @@ import shapely
 from . import ingest, labels
 
 MIN_AREA = 200e6        # m2; smaller streams wander across borders and say little about floods
-DECAY, STEPS = 0.7, 6
+DECAY, REACH = 0.7, 6
 
 
-def crossings(links, district_of):
-    """Drained area (m2) carried from one district into the next, by following each stretch downstream.
+def upstream_weights(links, district_of, ids):
+    """Row = receiving district, column = sending district.
 
-    `links` has link, down and area_m2; `district_of` maps a stretch to its district. Water that
-    leaves the districts and comes back later (through another country) still counts.
+    Follows every river downstream from the point where it leaves a district for good, so a river
+    that wanders along a border is not counted as flowing back. The weight is the drained area at
+    that point over the largest drained area in the receiving district, times DECAY for each
+    district in between. Water may pass through another country on the way.
     """
-    down, area = links.set_index("link").down.to_dict(), links.set_index("link").area_m2.to_dict()
-    out = {}
+    down, area = dict(zip(links.link, links.down)), dict(zip(links.link, links.area_m2))
+    at, w, largest = {d: i for i, d in enumerate(ids)}, np.zeros((len(ids), len(ids))), np.zeros(len(ids))
     for link, a in district_of.items():
-        if area[link] < MIN_AREA:
+        largest[at[a]] = max(largest[at[a]], area[link])
+    for link, a in district_of.items():
+        if area[link] < MIN_AREA or district_of.get(down[link]) == a:
             continue
-        nxt = down.get(link)
-        if nxt in district_of and district_of[nxt] == a:
-            continue
-        seen = 0
-        while nxt in down and nxt not in district_of and seen < 500:
-            nxt, seen = down[nxt], seen + 1
-        b = district_of.get(nxt)
-        if b is not None and b != a:
-            out[a, b] = out.get((a, b), 0) + area[link]
-    return out
-
-
-def upstream_weights(cross, ids):
-    """Row = receiving district, column = sending district. Nearby senders count more."""
-    n, at = len(ids), {d: i for i, d in enumerate(ids)}
-    m = np.zeros((n, n))
-    for (a, b), v in cross.items():
-        m[at[b], at[a]] += v
-    m = np.clip(m - m.T, 0, None)                     # a river along a border crosses it both ways; keep the net flow
-    share = m / np.maximum(m.sum(1, keepdims=True), 1)
-    reach, step = share.copy(), share.copy()
-    for _ in range(STEPS - 1):
-        step = DECAY * step @ share
-        reach += step
-    np.fill_diagonal(reach, 0)
-    return reach
+        met, nxt = [], down[link]
+        while nxt in down and len(met) <= REACH:
+            b = district_of.get(nxt)
+            if b == a:
+                met = []                                  # it comes back: a later exit speaks for this river
+                break
+            if b is not None and b not in met:
+                met.append(b)
+            nxt = down[nxt]
+        for hops, b in enumerate(met[:REACH]):
+            w[at[b], at[a]] += DECAY ** hops * area[link]
+    return np.minimum(w / np.maximum(largest, 1)[:, None], 1)
 
 
 def touching(d):
@@ -67,5 +57,5 @@ def graph(cfg):
         rec, dis = shapely.STRtree(d.geometry.to_numpy()).query(shapely.points(links.lon, links.lat), predicate="within")
         where = pd.Series(d.district.to_numpy()[dis], index=links.link.to_numpy()[rec])
         where = where[~where.index.duplicated()].to_dict()
-        np.savez(out, ids=d.district.to_numpy().astype(str), up=upstream_weights(crossings(links, where), d.district.tolist()), near=touching(d))
+        np.savez(out, ids=d.district.to_numpy().astype(str), up=upstream_weights(links, where, d.district.tolist()), near=touching(d))
     return dict(np.load(out))

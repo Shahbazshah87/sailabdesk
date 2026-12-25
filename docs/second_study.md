@@ -33,7 +33,7 @@ Every learned model gets the same treatment: settings are chosen by average prec
 - River: up to six river points per district, each with 11 daily forecast values, divided by that point's two-year flood flow.
 - Rain and history: the same summary inputs LightGBM sees.
 - The same inputs from the three Mondays before.
-- Two kinds of links between districts: water flowing from upstream districts, and shared borders. Each district is linked to every district upstream of it, not only the nearest, following the second paper above. The weight is the share of the drained area an upstream district passes on, from GEOGLOWS v2, multiplied by 0.7 for each further district on the way.
+- Two kinds of links between districts: water flowing from upstream districts, and shared borders. Each district is linked to every district upstream of it, not only the nearest, following the second paper above. The weight is the drained area where a river leaves the upstream district for good, as a share of the largest drained area in the receiving district (from GEOGLOWS v2), multiplied by 0.7 for each further district on the way.
 
 **Flood network design:** a small convolution reads each point's 11 days; attention pools the points; two message-passing layers share information along the links; a recurrent layer reads the four Mondays; one output per district. The loss is cross-entropy plus a ranking term within each week, with weight 0.1. Four settings are tried: 16 or 32 units, with light or strong dropout and weight decay. The number of passes over the data is chosen on the same year as the settings.
 
