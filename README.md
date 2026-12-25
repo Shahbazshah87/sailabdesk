@@ -9,45 +9,45 @@ It has three parts: a data pipeline that runs on an ordinary laptop, a pre-regis
 > Research demo. It is not a flood warning and must not be used for real evacuations or relief.
 
 <!-- results:start -->
-## Results for 2024 (validation year)
+## Results for 2025–2026 (test years)
 
-In these 18 monsoon weeks, news reported 422 flooded district-weeks. With five slots a week, the usual districts put 2.0 of the five on a district that flooded; LightGBM put 2.2.
+In these 26 monsoon weeks, news reported 940 flooded district-weeks. With five slots a week, the usual districts put 2.5 of the five on a district that flooded; LightGBM put 3.0.
 
-These are validation results. The test years, 2025 and 2026, have not been opened, so treat the numbers as provisional.
+The model had never seen these years. The flood records end on 1 August 2026, so 2026 counts only the eight weeks up to the one starting on 20 July.
 
-![Share of flooded district-weeks covered by each method](figures/validation_coverage.png)
+![Share of flooded district-weeks covered by each method](figures/test_coverage.png)
 
 ### Share of flooded district-weeks covered with five slots
 
 | Method | Covered | 95% interval | Slots that hit, out of 5 |
 | --- | --- | --- | --- |
-| Usual districts | 8.5% | 5.4 to 14.1% | 2.0 |
-| Last week's floods | 9.0% | 6.3 to 14.2% | 2.1 |
-| Highest forecast | 3.6% | 2.5 to 4.8% | 0.8 |
-| Logistic regression | 7.6% | 5.1 to 12.3% | 1.8 |
-| LightGBM | 9.2% | 6.9 to 14.4% | 2.2 |
+| Usual districts | 6.8% | 5.9 to 8.0% | 2.5 |
+| Last week's floods | 6.8% | 5.8 to 8.3% | 2.5 |
+| Highest forecast | 5.4% | 4.1 to 6.9% | 2.0 |
+| Logistic regression | 8.2% | 6.8 to 10.2% | 3.0 |
+| LightGBM | 8.4% | 7.0 to 10.4% | 3.0 |
 
-Floods often hit far more than five districts at once, so the most any list could cover is 16.1%.
+Floods often hit far more than five districts at once, so the most any list could cover is 12.7%.
 
 ### Hypotheses, written down before the test years were opened
 
-| Hypothesis | Difference | 95% interval |
-| --- | --- | --- |
-| H1: LightGBM covers more than the usual districts | +0.7 points | -1.6 to 3.0 points |
-| H2: river forecasts add coverage | +1.7 points | 0.7 to 2.7 points |
-| H3: a steadier list, fewer changes | 68.0% fewer | 52.5 to 82.6% |
-| H3: a steadier list, coverage change | -0.9 points | -3.8 to 0.9 points |
-| H4: forecast timing covers more than five a week to the usual districts | +1.9 points | -2.0 to 4.3 points |
-| H4: and more of its slots hit | +8.9 points | -5.6 to 24.0 points |
+| Hypothesis | Difference | 95% interval | Verdict |
+| --- | --- | --- | --- |
+| H1: LightGBM covers more than the usual districts | +1.6 points | 0.4 to 3.2 points | supported |
+| H2: river forecasts add coverage | +0.9 points | 0.2 to 1.5 points | supported |
+| H3: a steadier list, fewer changes | 63.0% fewer | 49.3 to 75.0% | supported |
+| H3: a steadier list, coverage change | -0.3 points | -1.0 to 0.3 points | supported |
+| H4: forecast timing covers more than five a week to the usual districts | +2.3 points | -0.1 to 4.8 points | not supported |
+| H4: and more of its slots hit | +16.9 points | 8.2 to 24.9 points | not supported |
 
-### The same 90 slots, with the forecast choosing the weeks
+### The same 130 slots, with the forecast choosing the weeks
 
 | Method | Slots used | Covered | 95% interval | Weighted by people |
 | --- | --- | --- | --- | --- |
-| Usual districts, five a week | 90 | 8.5% | 5.4 to 14.1% | 34.9% |
-| LightGBM, five a week | 90 | 9.2% | 6.9 to 14.4% | 23.8% |
-| Usual districts, forecast timing | 90 | 10.7% | 7.0 to 15.9% | 37.0% |
-| LightGBM, forecast timing | 90 | 10.4% | 7.5 to 14.5% | 25.5% |
+| Usual districts, five a week | 130 | 6.8% | 5.9 to 8.0% | 23.7% |
+| LightGBM, five a week | 130 | 8.4% | 7.0 to 10.4% | 14.8% |
+| Usual districts, forecast timing | 130 | 7.8% | 6.0 to 9.6% | 21.0% |
+| LightGBM, forecast timing | 130 | 9.1% | 6.8 to 11.8% | 13.7% |
 
 Forecast timing saves slots in quiet weeks and uses them when more floods are expected. Each Monday it knows only that day's forecast and what past seasons looked like.
 
@@ -55,25 +55,25 @@ Forecast timing saves slots in quiet weeks and uses them when more floods are ex
 
 | Method | Weighted by people | Floods with two or more reports |
 | --- | --- | --- |
-| Usual districts | 34.9% (24.5 to 47.4%) | 12.0% (6.6 to 25.6%) |
-| Highest forecast | 4.8% (1.6 to 8.9%) | 3.0% (0.0 to 5.0%) |
-| LightGBM | 23.8% (16.9 to 32.0%) | 10.5% (6.2 to 20.3%) |
+| Usual districts | 23.7% (21.1 to 26.7%) | 10.3% (8.5 to 12.4%) |
+| Highest forecast | 7.0% (4.2 to 10.1%) | 6.3% (3.7 to 9.4%) |
+| LightGBM | 14.8% (12.2 to 18.2%) | 12.7% (10.2 to 15.7%) |
 
-Weighting by people counts everyone in a flooded district, not only those under water. By people, LightGBM minus the usual districts is -11.1 points (-21.9 to -2.7 points).
+Weighting by people counts everyone in a flooded district, not only those under water. By people, LightGBM minus the usual districts is -8.9 points (-12.1 to -5.4 points).
 
 ### Who is served
 
 | Districts by past news reports | Flooded district-weeks | Usual districts covered | LightGBM covered |
 | --- | --- | --- | --- |
-| Few | 52 | 0.0% | 0.0% |
-| Some | 153 | 0.0% | 3.9% |
-| Many | 217 | 16.6% | 15.2% |
+| Few | 176 | 0.0% | 1.7% |
+| Some | 295 | 0.0% | 5.8% |
+| Many | 469 | 13.6% | 12.6% |
 
 Remote districts get less news coverage, so their floods are under-counted and a list trained on news can overlook them.
 
-![Coverage by number of slots](figures/validation_slots.png)
+![Coverage by number of slots](figures/test_slots.png)
 
-![Slots used and floods reported, week by week](figures/validation_timing.png)
+![Slots used and floods reported, week by week](figures/test_timing.png)
 <!-- results:end -->
 
 ## Run it
