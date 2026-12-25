@@ -120,6 +120,8 @@ def site_results(r, stage):
             q.append(says[v[h]])
     return {
         "title": f"Results for {_period(stage)}",
+        "grid": [{"name": n, "hits": round(cov[m]["value"] * r["flooded_district_weeks"]), "slots": 5 * r["weeks"]}
+                 for n, m in (("Usual districts", "Usual districts"), ("Our model, LightGBM", "LightGBM"))],
         "intro": [
             f"In these {r['weeks']} monsoon weeks, news reported {r['flooded_district_weeks']} flooded district-weeks. "
             f"With five slots a week, the usual districts put {hits['Usual districts']:.1f} of the five on a district that flooded; LightGBM put {hits['LightGBM']:.1f}.",

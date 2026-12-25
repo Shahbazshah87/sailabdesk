@@ -51,6 +51,7 @@ def export(cfg):
     shutil.copy(STATIC / "index.html", out / "index.html")
     for f in ("app.js", "ur.js", "style.css"):
         shutil.copy(STATIC / f, out / "static" / f)
+    shutil.copytree(STATIC / "fonts", out / "static/fonts", dirs_exist_ok=True)
     for f in (cfg["data_dir"] / "site").glob("*.json"):
         shutil.copy(f, out / "data" / f.name)
     site = json.loads((out / "data/site.json").read_text(encoding="utf-8"))

@@ -6,6 +6,10 @@
 
 It has three parts: a data pipeline that runs on an ordinary laptop, a pre-registered study of whether the ranking beats simply choosing the usual districts, and a website that replays past weeks.
 
+![The weekly desk: the season drawn as a river, the district map and the suggested list](figures/website.png)
+
+*The week after 18 August 2025. Three of the five suggested districts had a reported flood, which is the average over the test; the usual five got four that week.*
+
 > Research demo. It is not a flood warning and must not be used for real evacuations or relief.
 
 ## What it found
@@ -114,7 +118,7 @@ uv run python scripts/run_all.py --export   # read-only copy of the website in d
 uv run python scripts/run_all.py --smoke    # tests on made-up data, no download
 ```
 
-On Windows, once the website data has been built, you can also double-click `start_website.bat`. The website is in English and Urdu, except the results page, which is in English only. In the exported copy, decisions stay in the visitor's own browser and the what-if sliders are switched off.
+On Windows, once the website data has been built, you can also double-click `start_website.bat`. The website's colours and stars come from ajrak, the block-printed cloth of Sindh. The site is in English and Urdu, except the results page, which is in English only. In the exported copy, decisions stay in the visitor's own browser and the what-if sliders are switched off.
 
 To repeat the test from scratch, run `git checkout prereg` first and then `--test`. `--test` opens the test years. It works once: see [the rules](#rules-fixed-before-the-test-years-were-opened).
 
@@ -199,6 +203,8 @@ What was already known about 2025 and 2026 at that point, from checking that the
 
 The global river archive is about 170 GB uncompressed. The pipeline finds the 84 blocks that hold Pakistan's main rivers, keeps the Mondays it needs, and drops the rest. For rain it reads only the needed rows from each 60 MB file. No data is stored in this repository.
 
+The website includes two fonts, Anek Latin and Noto Nastaliq Urdu, under the SIL Open Font License. Their licence texts are in `src/sailabdesk/web/static/fonts`.
+
 ## Limits
 
 - **News is a noisy record.** Google's own review found about 60% of reports had both place and date exactly right. Remote districts are under-reported, so "no report" does not mean "no flood".
@@ -213,7 +219,7 @@ The global river archive is about 170 GB uncompressed. The pipeline finds the 84
 No change to the data, models, rules or hypotheses after the test years were opened. Two additions came later:
 
 - The stricter 98.75% intervals above.
-- Presentation only: the legend of the timing chart was moved, a one-paragraph summary was added to the results, and `--report` was added to redraw them from the saved numbers.
+- Presentation only: the legend of the timing chart was moved, a one-paragraph summary was added to the results, `--report` was added to redraw them from the saved numbers, and the website was redesigned.
 
 ## Tests
 
