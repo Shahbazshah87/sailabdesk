@@ -29,7 +29,7 @@ def _toy(shuffle=False, seed=0):
 
 def _score(use_map, **k):
     data, fit, last, y = _toy(**k)
-    net, _ = nw.train(data, fit, SMALL, 0, use_map, epochs=40)
+    net = nw.train(data, fit, SMALL, 0, use_map, epochs=40)
     return average_precision_score(y[last].ravel(), nw.predict(net, data, last, use_map).ravel())
 
 
@@ -70,3 +70,9 @@ def test_batches_use_every_week_once():
     rows = np.arange(5, 58)
     got = nw.batches(rows, np.random.default_rng(3))
     assert sorted(np.concatenate(got)) == rows.tolist() and max(map(len, got)) <= nw.BATCH
+
+
+def test_one_lucky_pass_does_not_decide_when_to_stop():
+    assert nw.best_pass([0.9, 0.1]) == (-1.0, 0)
+    score, at = nw.best_pass([0.30, 0.10, 0.10, 0.18, 0.20, 0.19, 0.12])
+    assert at == 5 and np.isclose(score, 0.19)

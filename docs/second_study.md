@@ -59,3 +59,4 @@ Also reported, without a verdict: LightGBM with upstream inputs, average precisi
 
 - The way upstream districts are found was corrected: the first version counted a river along a border as flowing back. LightGBM with upstream inputs was scored only after this fix.
 - For speed, each week is read once per batch and reused as memory for later weeks, and batches hold neighbouring weeks. The network itself is the same; a test checks that the answers do not change.
+- The number of passes is picked by the average of three neighbouring passes. The first version did not apply this to the first two passes and stopped 2021 after a single lucky one, seen on the check year 2019. It was fixed, and 2021 was trained again, before any score for 2021 to 2024 had been looked at.

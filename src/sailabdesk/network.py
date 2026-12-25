@@ -2,8 +2,6 @@
 
 Needs PyTorch (`uv sync --group deep`). The website does not import this file.
 """
-import copy
-
 import numpy as np
 import torch
 from sklearn.metrics import average_precision_score
@@ -99,13 +97,22 @@ def predict(net, data, rows, use_map):
         return np.concatenate([data.run(net, r, use_map).numpy() for r in np.array_split(rows, max(1, len(rows) // 16))])
 
 
+def best_pass(trail):
+    """(score, pass) with the best average over three neighbouring passes, so one lucky pass cannot decide."""
+    if len(trail) < 3:
+        return -1.0, 0
+    mean = np.convolve(trail, np.ones(3) / 3, "valid")
+    return float(mean.max()), int(mean.argmax()) + 2
+
+
 def train(data, rows, settings, seed, use_map, epochs=EPOCHS, check=None):
-    """Fit on `rows`. With `check` rows, stop when their average precision stops improving."""
+    """Fit on `rows` and return the network. With `check` rows, return instead the number of passes
+    that gave the best average precision on them, and that value."""
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     net = FloodNet(data.flat.shape[-1] - 1, settings["hidden"], settings["dropout"], float(data.y[rows].mean()))
     opt = torch.optim.AdamW(net.parameters(), lr=RATE, weight_decay=settings["decay"])
-    best, trail = (-1.0, 0, None), []
+    trail = []
     for e in range(1, epochs + 1):
         net.train()
         for r in batches(rows, rng):
@@ -116,12 +123,6 @@ def train(data, rows, settings, seed, use_map, epochs=EPOCHS, check=None):
             opt.step()
         if check is not None:
             trail.append(average_precision_score(data.y[check].numpy().ravel(), predict(net, data, check, use_map).ravel()))
-            smooth = float(np.mean(trail[-3:]))                    # one lucky pass must not decide
-            if smooth > best[0]:
-                best = (smooth, e, copy.deepcopy(net.state_dict()))
-            elif e - best[1] >= PATIENCE:
+            if len(trail) - best_pass(trail)[1] >= PATIENCE:
                 break
-    if check is None:
-        return net, epochs
-    net.load_state_dict(best[2])
-    return net, best[1], best[0]
+    return net if check is None else best_pass(trail)[::-1]

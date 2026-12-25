@@ -82,11 +82,11 @@ def network(years):
                 continue
 
             def tune(s):
-                _, epochs, ap = nw.train(data, rows["early"], s, cfg["seed"], use_map, check=rows["last"])
+                epochs, ap = nw.train(data, rows["early"], s, cfg["seed"], use_map, check=rows["last"])
                 return {"epochs": epochs, "average_precision": ap}
 
             def fit(s, epochs, i):
-                net, _ = nw.train(data, rows["fit"], s, cfg["seed"] + i, use_map, epochs)
+                net = nw.train(data, rows["fit"], s, cfg["seed"] + i, use_map, epochs)
                 return {"logit": nw.predict(net, data, rows["score"], use_map), "numbers": sum(w.numel() for w in net.parameters())}
 
             tried = [{"settings": s} | {k: v.item() for k, v in once(f"{name}_{year}_try{i}", lambda: tune(s)).items()} for i, s in enumerate(nw.SETTINGS)]
