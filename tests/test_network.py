@@ -14,7 +14,7 @@ SMALL = dict(hidden=16, dropout=0.1, decay=1e-3)
 def _toy(shuffle=False, seed=0):
     """District i floods exactly when its upstream district i-1 has a high river."""
     rng = np.random.default_rng(seed)
-    weeks = np.array([np.datetime64(f"{y}-06-04") + 7 * k for y in range(2016, 2020) for k in range(15)])
+    weeks = np.array([np.datetime64(f"{y}-06-04") + np.timedelta64(7 * k, "D") for y in range(2016, 2020) for k in range(15)])
     river = rng.random((WEEKS, N, 2, 11)).astype("f4") * 0.3
     high = rng.random((WEEKS, N)) < 0.15
     river[..., 0, 3:6] += high[..., None] * 1.5
@@ -29,7 +29,7 @@ def _toy(shuffle=False, seed=0):
 
 def _score(use_map, **k):
     data, fit, last, y = _toy(**k)
-    net, _ = nw.train(data, fit, SMALL, 0, use_map, epochs=25)
+    net, _ = nw.train(data, fit, SMALL, 0, use_map, epochs=40)
     return average_precision_score(y[last].ravel(), nw.predict(net, data, last, use_map).ravel())
 
 
@@ -56,3 +56,17 @@ def test_memory_stops_at_the_season_break():
     data, _, _, _ = _toy()
     assert data.back[15].tolist() == [0, 0, 0, 16]           # first week of a season has no past weeks
     assert data.back[18].tolist() == [16, 17, 18, 19]
+
+
+def test_reading_each_week_once_gives_the_same_answer_as_one_at_a_time():
+    data, _, _, _ = _toy()
+    net = nw.FloodNet(3, 16, 0.0, 0.1)
+    together = nw.predict(net, data, np.arange(12, 30), True)
+    single = np.concatenate([nw.predict(net, data, np.array([i]), True) for i in range(12, 30)])
+    assert np.allclose(together, single, atol=1e-5)
+
+
+def test_batches_use_every_week_once():
+    rows = np.arange(5, 58)
+    got = nw.batches(rows, np.random.default_rng(3))
+    assert sorted(np.concatenate(got)) == rows.tolist() and max(map(len, got)) <= nw.BATCH

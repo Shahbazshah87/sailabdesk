@@ -54,6 +54,20 @@ def baselines():
                 print(name, year, pick, f"{time.time() - t:.0f} s", flush=True)
 
 
+def step(key, work):
+    """Run one piece of training, or read it back if it was done before."""
+    f = OUT / "runs" / f"{key}.npz"
+    if not f.exists():
+        f.parent.mkdir(exist_ok=True)
+        t = time.time()
+        out = work()
+        tmp = f.with_suffix(".tmp.npz")
+        np.savez(tmp, **out)
+        tmp.replace(f)
+        print(time.strftime("%H:%M"), key, {k: round(float(v), 4) for k, v in out.items() if np.ndim(v) == 0}, f"{time.time() - t:.0f} s", flush=True)
+    return dict(np.load(f))
+
+
 def network(years):
     import torch
     from sailabdesk import network as nw
@@ -62,19 +76,26 @@ def network(years):
     ids, weeks = g["ids"].tolist(), pd.DatetimeIndex(np.sort(p.week.unique()))
     river = rolling.river_series(cfg, rolling.labels.districts(cfg), weeks, ids)
     for year in years:
+        data, rows, weeks, ids = rolling.network_data(cfg, p, g, year, river)
         for name, use_map in (("network", True), ("network_no_map", False)):
             if not todo(name, year):
                 continue
-            t = time.time()
-            data, rows, weeks, ids = rolling.network_data(cfg, p, g, year, river)
-            best, tried = nw.choose(data, rows["early"], rows["last"], use_map, cfg["seed"])
-            nets = nw.fit_ensemble(data, rows["fit"], best["settings"], best["epochs"], use_map, cfg["seed"])
-            s = np.mean([nw.predict(n, data, rows["score"], use_map) for n in nets], axis=0)
-            s = pd.DataFrame(s, index=weeks[rows["score"]], columns=ids).stack()
+
+            def tune(s):
+                _, epochs, ap = nw.train(data, rows["early"], s, cfg["seed"], use_map, check=rows["last"])
+                return {"epochs": epochs, "average_precision": ap}
+
+            def fit(s, epochs, i):
+                net, _ = nw.train(data, rows["fit"], s, cfg["seed"] + i, use_map, epochs)
+                return {"logit": nw.predict(net, data, rows["score"], use_map), "numbers": sum(w.numel() for w in net.parameters())}
+
+            tried = [{"settings": s} | {k: v.item() for k, v in step(f"{name}_{year}_try{i}", lambda: tune(s)).items()} for i, s in enumerate(nw.SETTINGS)]
+            best = max(tried, key=lambda t: t["average_precision"])
+            runs = [step(f"{name}_{year}_fit{i}", lambda: fit(best["settings"], best["epochs"], i)) for i in range(5)]
+            s = pd.DataFrame(np.mean([r["logit"] for r in runs], axis=0), index=weeks[rows["score"]], columns=ids).stack()
             q = p[p.week.dt.year == year]
-            save(name, year, p, s.loc[pd.MultiIndex.from_arrays([q.week, q.district])].to_numpy(), **best, tried=tried,
-                 numbers=sum(w.numel() for w in nets[0].parameters()))
-            print(name, year, best, f"{time.time() - t:.0f} s", flush=True)
+            save(name, year, p, s.loc[pd.MultiIndex.from_arrays([q.week, q.district])].to_numpy(), **best, tried=tried, numbers=int(runs[0]["numbers"]))
+            print("DONE", name, year, best, flush=True)
 
 
 NAMES = {"usual": "Usual districts", "lightgbm": "LightGBM", "lightgbm_upstream": "LightGBM with upstream inputs",

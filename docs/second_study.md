@@ -54,3 +54,8 @@ Also reported, without a verdict: LightGBM with upstream inputs, average precisi
 - With shuffled labels, the network must do no better than a random list.
 - Changing any input from after the decision Monday must not change a score.
 - A synthetic case where floods depend only on an upstream district must be learned by the network with the map and not by the one without it.
+
+## Changes made before any network result
+
+- The way upstream districts are found was corrected: the first version counted a river along a border as flowing back. LightGBM with upstream inputs was scored only after this fix.
+- For speed, each week is read once per batch and reused as memory for later weeks, and batches hold neighbouring weeks. The network itself is the same; a test checks that the answers do not change.

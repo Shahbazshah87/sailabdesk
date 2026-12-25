@@ -41,17 +41,19 @@ class FloodNet(nn.Module):
         self.out = nn.Linear(h, 1)
         nn.init.constant_(self.out.bias, float(np.log(base_rate / (1 - base_rate))))
 
-    def forward(self, flat, river, has, size, up, near):
-        """flat [B,T,N,F+1], river [B,T,N,P,L], has [N,P] (point exists), size [N,P]; returns logits [B,N]."""
-        B, T, N, P, L = river.shape
-        x = torch.stack([river, size[None, None, :, :, None].expand(B, T, N, P, L)], 4).reshape(-1, 2, L)
-        x = self.days(x).amax(-1).reshape(B, T, N, P, -1)
+    def forward(self, flat, river, has, size, up, near, back):
+        """flat [W,N,F+1], river [W,N,P,L], has [N,P] (point exists), size [N,P]; `back` [B,T] says which
+        of the W weeks each answer looks back on. Returns logits [B,N]."""
+        W, N, P, L = river.shape
+        x = torch.stack([river, size[None, :, :, None].expand(W, N, P, L)], 3).reshape(-1, 2, L)
+        x = self.days(x).amax(-1).reshape(W, N, P, -1)
         w = self.look(x).squeeze(-1).masked_fill(~has, -1e4)
-        x = (torch.softmax(w, -1) * has).unsqueeze(-1).mul(x).sum(3)        # no point: all zeros
+        x = (torch.softmax(w, -1) * has).unsqueeze(-1).mul(x).sum(2)        # no point: all zeros
         x = self.mix(torch.cat([x, self.flat(flat)], -1))
         for layer in self.layers:
             x = layer(x, up, near)
-        x = self.time(x.transpose(1, 2).reshape(B * N, T, -1))[0][:, -1]
+        B, T = back.shape
+        x = self.time(x[back].transpose(1, 2).reshape(B * N, T, -1))[0][:, -1]
         return self.out(x).reshape(B, N)
 
 
@@ -71,9 +73,10 @@ class Data:
         self.back = np.array([[at.get(w - np.timedelta64(7 * k, "D"), 0) for k in range(lags - 1, -1, -1)] for w in weeks])
 
     def run(self, net, rows, use_map):
-        i = torch.as_tensor(self.back[rows])
+        weeks, where = np.unique(self.back[rows], return_inverse=True)        # read every week once
         z = 1.0 if use_map else 0.0
-        return net(self.flat[i], self.river[i], self.has, self.size, z * self.up, z * self.near)
+        return net(self.flat[weeks], self.river[weeks], self.has, self.size, z * self.up, z * self.near,
+                   torch.as_tensor(where.reshape(len(rows), -1)))
 
 
 def loss_of(logit, y):
@@ -81,6 +84,13 @@ def loss_of(logit, y):
     some = y.sum(1) > 0
     rank = -(F.log_softmax(logit[some], 1) * y[some]).sum(1) / y[some].sum(1)
     return F.binary_cross_entropy_with_logits(logit, y) + RANK_WEIGHT * (rank.mean() if some.any() else 0.0)
+
+
+def batches(rows, rng):
+    """Runs of neighbouring weeks, cut at a new place each pass, in random order."""
+    cuts = np.arange(int(rng.integers(1, BATCH + 1)), len(rows), BATCH)
+    parts = [b for b in np.split(np.sort(rows), cuts) if len(b)]
+    return [parts[i] for i in rng.permutation(len(parts))]
 
 
 def predict(net, data, rows, use_map):
@@ -98,7 +108,7 @@ def train(data, rows, settings, seed, use_map, epochs=EPOCHS, check=None):
     best, trail = (-1.0, 0, None), []
     for e in range(1, epochs + 1):
         net.train()
-        for r in np.array_split(rng.permutation(rows), max(1, round(len(rows) / BATCH))):
+        for r in batches(rows, rng):
             opt.zero_grad()
             loss = loss_of(data.run(net, r, use_map), data.y[r])
             loss.backward()
@@ -115,16 +125,3 @@ def train(data, rows, settings, seed, use_map, epochs=EPOCHS, check=None):
         return net, epochs
     net.load_state_dict(best[2])
     return net, best[1], best[0]
-
-
-def fit_ensemble(data, rows, settings, epochs, use_map, seed, n=5):
-    return [train(data, rows, settings, seed + i, use_map, epochs)[0] for i in range(n)]
-
-
-def choose(data, fit, check, use_map, seed):
-    """Best of the four settings and its number of passes, judged on the `check` weeks."""
-    tried = []
-    for s in SETTINGS:
-        _, epochs, ap = train(data, fit, s, seed, use_map, check=check)
-        tried.append({"settings": s, "epochs": epochs, "average_precision": ap})
-    return max(tried, key=lambda t: t["average_precision"]), tried
