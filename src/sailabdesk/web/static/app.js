@@ -46,7 +46,13 @@ const nice = (iso) => { const [f, d] = date(iso, 0, { day: "numeric", month: "lo
 const span = (iso, o = {}) => { const [f, a] = date(iso, 1, { day: "numeric", month: "long", ...o }), [, b] = date(iso, site.horizon); return f.formatRange(a, b).replace(/(\d+)\s*–\s*(\d+)/, lang === "ur" ? "\u2066$1–$2\u2069" : "$1–$2"); };
 const colour = (p) => `var(${LEVELS.find((l) => p < l[0])[1]})`;
 const slots = () => Math.min(30, Math.max(1, Math.round(+$("#slots").value) || site.slots));
-const ranked = () => [...rows].sort((a, b) => b.p - a.p || (a.id < b.id ? -1 : 1));
+const order = (chance) => [...rows].sort((a, b) => chance(b) - chance(a) || (a.id < b.id ? -1 : 1));
+const ranked = () => order((x) => x.p);
+// The new model covers only the years of the second study; the test years keep the old one.
+let wanted = "new";
+const both = () => !!(site.new && rows[0]?.new);
+const model = () => (both() ? wanted : "old");
+const planned = (w) => (model() === "new" ? w.planned_new : w.planned);
 
 function tip(e, ...lines) {
   const t = $("#tip");
@@ -86,23 +92,43 @@ async function loadWeek() {
   if (mine !== loadNo) return;                       // a newer choice was made meanwhile
   if (!r.ok) { $("#summary").textContent = T("This week could not be loaded. Restart the website and try again."); return; }
   rows = await r.json();
-  rows.forEach((x) => { x.province = provinces[x.id]; });
+  rows.forEach((x) => { x.province = provinces[x.id]; x.old = { p: x.p, why: x.why }; });
   byId = Object.fromEntries(rows.map((x) => [x.id, x]));
   $("#prev").disabled = weekBox.selectedIndex === 0;
   $("#next").disabled = weekBox.selectedIndex === weekBox.options.length - 1;
   draw();
 }
 
+function modelNote() {
+  const n = site.new, h = n && n.hits;
+  $("#modelbox").hidden = !n;
+  if (!n) return;
+  $("#model").value = model(); $("#model").disabled = !both();
+  $("#modelnote").replaceChildren(...(both()
+    ? [T("The new model also reads the rain and river forecasts of districts upstream and next door. In 2023 and 2024 its lists reached a flooded district {a} times out of {s}, the old model's {b} times and the usual districts {c} times. The gain is small and not yet proven.", { a: h.new, b: h.old, c: h.usual, s: n.slots })]
+    : [T("2025 and 2026 were the test years. They were used once, with the old model, so the new model is not shown for them."), " ", el("button", { type: "button", class: "link", onclick: () => { yearBox.value = Math.max(...n.years); yearBox.dispatchEvent(new Event("change")); } }, T("See the new model in {y}", { y: Math.max(...n.years) }))]));
+}
+// Which districts the choice of model changes, for the same number of places.
+function changed(top, k) {
+  if (!both()) return "";
+  const other = model() === "new" ? "old" : "new", there = order((x) => x[other].p).slice(0, k), list = (a, b) => a.filter((x) => !b.includes(x)).map((x) => names[x.id]).join(lang === "ur" ? "، " : ", ");
+  const added = list(top, there);
+  return !added ? T("Both models choose the same districts.") : T(other === "old" ? "Compared with the old model, this list adds {a} and leaves out {b}." : "Compared with the new model, this list adds {a} and leaves out {b}.", { a: added, b: list(there, top) });
+}
+
 function draw() {
+  rows.forEach((x) => { const m = x[model()]; x.p = m.p; x.why = m.why; });
+  modelNote();
   const k = slots(), top = ranked().slice(0, k), show = $("#reveal").checked, week = weekBox.value;
   $("#title").textContent = T("Where to send help, {d}", { d: span(week, { year: "numeric" }) });
   $("#issued").textContent = T("Uses only forecasts issued by Monday {d}.", { d: nice(week) });
   $("#seasonhead").textContent = T("The {y} monsoon, week by week", { y: year });
   map(top, show);
   summary(top, k, show);
-  const w = site.weeks.find((x) => x.week === week), use = Math.min(30, w.planned);
-  $("#plan").replaceChildren(T("If help can be saved for worse weeks, the forecast would use {n} of the season's {b} places this week.", { n: w.planned, b: w.budget }), ...(use > 0 && use !== k
+  const w = site.weeks.find((x) => x.week === week), use = Math.min(30, planned(w));
+  $("#plan").replaceChildren(T("If help can be saved for worse weeks, the forecast would use {n} of the season's {b} places this week.", { n: planned(w), b: w.budget }), ...(use > 0 && use !== k
     ? [" ", el("button", { type: "button", class: "link", onclick: () => { $("#slots").value = use; draw(); } }, T("Show {n}", { n: use }))] : []));
+  $("#changed").textContent = changed(top, k);
   $("#list").replaceChildren(el("thead", {}, el("tr", {}, el("th", { class: "n" }, T("No.")), el("th", {}, T("District and main reason")), el("th", { class: "n" }, T("Chance")), show ? el("th", {}, T("Flood?")) : null, el("th", { class: "do" }, T("Decision")))),
     el("tbody", {}, ...top.flatMap((x, i) => item(x, i, show))));
   season();
@@ -188,6 +214,7 @@ function summary(top, k, show) {
   $("#summary").textContent = !show ? T("Decide first, then tick the box to see what was reported.")
     : !flooded.length ? T("No floods were reported that week.")
       : T("News reported floods in {f} districts. This list reached {h} of {k}.", { f: flooded.length, h: hits(top), k })
+        + (both() ? " " + T(model() === "new" ? "The old model would have reached {o}." : "The new model would have reached {o}.", { o: hits(order((x) => x[model() === "new" ? "old" : "new"].p).slice(0, k)) }) : "")
         + (k === site.slots ? " " + T("The usual {k} would have reached {u}.", { k, u: hits(rows.filter((x) => x.usual)) }) : "");
 }
 
@@ -225,7 +252,7 @@ function item(x, i, show) {
 
 // --------------------------------------------------------------------- season
 function season() {
-  const box = $("#season"), W = box.clientWidth, show = $("#reveal").checked, weeks = site.weeks.filter((w) => w.week.startsWith(year));
+  const box = $("#season"), W = box.clientWidth, show = $("#reveal").checked, weeks = site.weeks.filter((w) => w.week.startsWith(year)).map((w) => ({ ...w, planned: planned(w) }));
   if (!W || !rows.length) return;
   const full = Math.max(...[...yearBox.options].map((o) => site.weeks.filter((w) => w.week.startsWith(o.value)).length));
   const gap = W / full, bar = Math.min(36, gap - 3), rtl = lang === "ur", X = (i) => (rtl ? W - (i + 0.5) * gap : (i + 0.5) * gap);
@@ -281,6 +308,7 @@ function district(id, jump) {
       el("div", {}, el("h3", {}, T("What the forecast sees")), el("table", {}, el("tbody", {}, ...[
         [T("Rain forecast, 5 days"), mm(x.rain5)], [T("5-day rain against normal"), x.rain5x == null ? T("no data") : T("{v} times", { v: num(x.rain5x) })], [T("Rain forecast, 10 days"), mm(x.rain10)],
         [T("Flooded weeks per year, so far"), num(x.past)], [T("Flood reported last week"), T(x.last ? "Yes" : "No")],
+        ...(model() === "new" ? [[T("Rivers flow in from"), (site.new.upstream[id] || []).map((i) => names[i]).join(lang === "ur" ? "، " : ", ") || T("no other district")]] : []),
       ].map(([a, b]) => el("tr", {}, el("td", {}, a), el("td", { class: "n" }, b)))))),
       el("div", {}, el("h3", {}, T("What moved this score")), el("table", {}, el("tbody", {}, ...x.why.map(([t, v]) => el("tr", {}, el("td", {}, T(t)),
         el("td", { style: "width:74px" }, el("span", { class: v > 0 ? "push" : "push down", style: `width:${Math.max(3, 64 * Math.abs(v) / biggest)}px` })), el("td", { class: "n" }, T(v > 0 ? "raises" : "lowers"))))))),
@@ -330,7 +358,7 @@ function whatif(id) {
     timer = setTimeout(async () => {
       const mine = ++no;
       try {
-        const r = await fetch("api/whatif", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ week: $("#week").value, district: id, rain: +rain.value, river: +riv.value }) });
+        const r = await fetch("api/whatif", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ week: $("#week").value, district: id, rain: +rain.value, river: +riv.value, model: model() }) });
         if (mine !== no) return;
         if (!r.ok) throw 0;
         const a = await r.json();
@@ -344,7 +372,7 @@ function whatif(id) {
     return [i, el("label", {}, `${label}: `, v, i)];
   };
   const [rain, a] = slider(T("Rain forecast")), [riv, b] = slider(T("River forecast"));
-  return el("div", { class: "whatif" }, el("h3", {}, T("What if the forecast changed?")), el("div", { class: "facts" }, a, b, el("div", {}, out, el("p", { class: "muted" }, T("For exploration only. This is not a forecast.")))));
+  return el("div", { class: "whatif" }, el("h3", {}, T("What if the forecast changed?")), el("div", { class: "facts" }, a, b, el("div", {}, out, el("p", { class: "muted" }, model() === "new" ? T("Only this district changes. Its neighbours stay as forecast.") + " " : "", T("For exploration only. This is not a forecast.")))));
 }
 
 // --------------------------------------------------------------- duty officer
@@ -521,6 +549,7 @@ document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click
   weekBox.addEventListener("change", loadWeek);
   $("#slots").addEventListener("change", () => { $("#slots").value = slots(); draw(); });
   $("#reveal").addEventListener("change", draw);
+  $("#model").addEventListener("change", () => { wanted = $("#model").value; draw(); });
   $("#find").addEventListener("input", table);
   const step = (n) => { weekBox.selectedIndex += n; loadWeek(); };
   $("#prev").addEventListener("click", () => step(-1));

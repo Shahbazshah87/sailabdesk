@@ -4,7 +4,7 @@ import re
 
 from .config import ROOT
 from .figures import draw, later_studies, site_results
-from .publish import basemap, officer_page
+from .publish import add_new_model, basemap, officer_page
 
 
 def _table(t):
@@ -49,3 +49,4 @@ def rewrite(cfg, stage):
     if site["stage"] != stage:
         raise RuntimeError(f"the website holds {site['stage']} data, not {stage}")
     f.write_text(json.dumps(site | basemap(cfg) | officer_page(cfg) | {"results": website_results(r, stage)}, ensure_ascii=False), encoding="utf-8")
+    add_new_model(cfg)

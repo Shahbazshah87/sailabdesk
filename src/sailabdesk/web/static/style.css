@@ -42,6 +42,9 @@ footer { margin-top: 44px; padding-top: 10px; border-top: 1px solid var(--rule);
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-bottom: 14px; }
 .controls select, .controls input[type=number], #find { margin-inline-start: 6px; }
 #csv { margin-top: 14px; }
+#modelnote { margin-bottom: 18px; }
+#changed:empty, #modelnote:empty { display: none; }
+select:disabled { color: #767676; border-color: var(--rule); }
 .tick { display: flex; align-items: center; gap: 7px; }
 .columns { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 26px; align-items: start; }
 .columns section { margin: 0; }

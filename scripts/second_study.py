@@ -3,9 +3,11 @@
   uv run python scripts/second_study.py baselines
   uv run python scripts/second_study.py network 2021 2022      # needs: uv sync --group deep
   uv run python scripts/second_study.py report
+  uv run python scripts/second_study.py desk                   # the new model on the website's Weekly desk, 2023 and 2024
   uv run python scripts/second_study.py freeze                 # models for the test on August and September 2026
 """
 import json
+import pickle
 import sys
 import time
 
@@ -125,6 +127,19 @@ def report():
     print({k: r[k] for k in ("D1", "D2", "D3") if k in r})
 
 
+def desk():
+    """Prepare the model with upstream inputs for the Weekly desk in 2023 and 2024. No new scoring."""
+    from sailabdesk.publish import YearlyModel
+    p, g = panel(), flow.graph(cfg)
+    saved = lambda y: (json.loads((OUT / f"lightgbm_upstream_{y}.json").read_text(encoding="utf-8"))["settings"], pd.read_parquet(OUT / f"lightgbm_upstream_{y}.parquet"))
+    q, fitted, why = rolling.desk(cfg, p, g, saved)
+    ids, up = list(g["ids"]), np.asarray(g["up"])
+    upstream = {d: [ids[j] for j in np.argsort(-up[i])[:3] if up[i, j] > 0] for i, d in enumerate(ids)}
+    with (OUT / "desk.pkl").open("wb") as fh:
+        pickle.dump({"panel": q, "predict": YearlyModel(fitted), "why": why, "upstream": upstream}, fh)
+    print("the same scores as the study;", q.week.nunique(), "weeks ready for the website")
+
+
 def freeze():
     """Fit every model on 2016-2024, with settings chosen on 2024, and store them in the repository."""
     import torch
@@ -167,4 +182,4 @@ def freeze():
 
 if __name__ == "__main__":
     step, rest = sys.argv[1], [int(a) for a in sys.argv[2:]]
-    {"baselines": baselines, "report": report, "freeze": freeze, "network": lambda: network(rest or rolling.YEARS)}[step]()
+    {"baselines": baselines, "report": report, "freeze": freeze, "desk": desk, "network": lambda: network(rest or rolling.YEARS)}[step]()

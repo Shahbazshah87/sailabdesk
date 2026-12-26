@@ -128,6 +128,8 @@ The network, about 19,000 numbers in PyTorch, has four parts: a convolution over
 
 None of its three hypotheses was supported. The network had only 69 to 120 past weeks to learn from, and the river forecasts it reads already come from a large neural network. Tests show that it does learn from upstream districts when the data holds such a pattern, and learns nothing from shuffled labels.
 
+**On the website.** The best method of this study, LightGBM with inputs from upstream and touching districts, is on the Weekly desk for 2023 and 2024, with a switch to the old model. In those two years its lists reached a flooded district 85 times out of 175, against 78 for the old model and 70 for the usual districts. The gain over the old model is 0.9 points of coverage (95% interval −0.1 to 2.2), so for these two years alone it could be chance. The test years keep the old model, because they were opened once, for that model.
+
 The models are stored in [frozen/](frozen/) and will be scored once on 27 July to 28 September 2026, when those flood records are published.
 
 ```
@@ -135,6 +137,7 @@ uv sync --group deep                                   # adds PyTorch, about 0.5
 uv run python scripts/second_study.py baselines
 uv run python scripts/second_study.py network          # about two hours on two cores; continues where it stopped
 uv run python scripts/second_study.py report
+uv run python scripts/second_study.py desk             # puts the new model on the Weekly desk; then run_all.py --report
 ```
 
 ## Third study: a duty officer agent
@@ -288,7 +291,7 @@ The website includes two fonts, Libre Franklin and Noto Nastaliq Urdu, under the
 No change to the data, models, rules or hypotheses after the test years were opened. Two additions came later:
 
 - The stricter 98.75% intervals above.
-- Presentation only: the legend of the timing chart was moved, a one-paragraph summary was added to the results, `--report` was added to redraw them from the saved numbers, and the website was redesigned.
+- Presentation only: the legend of the timing chart was moved, a one-paragraph summary was added to the results, `--report` was added to redraw them from the saved numbers, the website was redesigned, and the model of the second study was added to the Weekly desk for 2023 and 2024.
 
 ## Tests
 

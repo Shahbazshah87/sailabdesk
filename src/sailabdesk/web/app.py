@@ -45,6 +45,7 @@ class WhatIf(BaseModel):
     district: str = Field(max_length=40)
     rain: float = Field(1, ge=0, le=5)
     river: float = Field(1, ge=0, le=5)
+    model: Literal["old", "new"] = "old"
 
 
 def csv_safe(v):
@@ -62,8 +63,11 @@ def create_app(site=None, database=None):
     weeks, known = {w["week"] for w in info["weeks"]}, {d["id"]: d["name"] for d in info["districts"]}
     if (site / "officer.json").exists():
         weeks |= {w["week"] for w in json.loads((site / "officer.json").read_text(encoding="utf-8"))["weeks"]}
-    with (site / "whatif.pkl").open("rb") as fh:      # written by our own pipeline
-        bundle = pickle.load(fh)
+    bundles = {}
+    for name, f in (("old", site / "whatif.pkl"), ("new", site / "whatif_new.pkl")):
+        if f.exists():
+            with f.open("rb") as fh:                   # written by our own pipeline
+                bundles[name] = pickle.load(fh)
     app = FastAPI(title="SailabDesk")
 
     def db():
@@ -120,8 +124,13 @@ def create_app(site=None, database=None):
     @app.post("/api/whatif")
     def whatif(q: WhatIf):
         check(q.week, q.district)
+        if q.model not in bundles:
+            raise HTTPException(404, "this model is not on this website")
+        bundle = bundles[q.model]
         p = bundle["panel"]
         p = p[p.week == pd.Timestamp(q.week)].copy()
+        if p.empty:
+            raise HTTPException(404, "this model does not cover that week")
         before = bundle["predict"](p, q.week.year)
         i = (p.district == q.district).to_numpy()
         for prefix, factor in (("rain", q.rain), ("river", q.river)):

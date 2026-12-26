@@ -67,6 +67,36 @@ def test_whatif_changes_only_the_chosen_district(client):
     assert again["after"]["p"] == 0.1                       # the stored data was not modified
 
 
+def test_new_model_sits_beside_the_old_one_only_where_it_was_scored(tmp_path):
+    from sailabdesk import publish
+    from sailabdesk.web.app import WhatIf
+    site, w = tmp_path / "site", pd.Timestamp("2024-07-01")
+    site.mkdir(); (tmp_path / "second").mkdir()
+    weeks = [{"week": x, "planned": 1} for x in ("2024-07-01", "2025-07-07")]
+    (site / "site.json").write_text(json.dumps({"weeks": weeks, "districts": [{"id": "A", "name": "Alpha"}, {"id": "B", "name": "Beta"}]}))
+    row = lambda i, p, n: {"id": i, "p": p, "usual": i == "A", "reports": n, "why": []}
+    for x in weeks:
+        (site / f"week-{x['week']}.json").write_text(json.dumps([row("A", 0.3, 0), row("B", 0.2, 2)]))
+    panel = pd.DataFrame({"week": w, "district": ["B", "A"], "rain5_mean": [30.0, 10.0], "river_log_flow": np.log1p([5.0, 5.0]), "planned": 2})
+    old = {"panel": pd.DataFrame({"week": w, "district": ["A", "B"], "rain5_mean": [3.0, 2.0], "river_log_flow": 0.0}), "predict": FakeModel()}
+    (site / "whatif.pkl").write_bytes(pickle.dumps(old))
+    cfg = {"data_dir": tmp_path, "seed": 1, "budget": {"primary": 1}}
+    assert not publish.add_new_model(cfg)                    # nothing stored yet, so the website stays as it was
+    why = pd.DataFrame({"up_rain": [0.9, -0.1], "hist_rate": [0.1, 0.5]})
+    (tmp_path / "second/desk.pkl").write_bytes(pickle.dumps({"panel": panel, "predict": FakeModel(), "why": why, "upstream": {"B": ["A"], "A": []}}))
+    assert publish.add_new_model(cfg) and publish.add_new_model(cfg)           # a second time changes nothing
+    c = TestClient(create_app(site, tmp_path / "d.sqlite"))
+    a, b = c.get("/data/week-2024-07-01.json").json()
+    assert (a["p"], a["new"]["p"], b["new"]["p"]) == (0.3, 0.1, 0.3) and b["new"]["why"][0] == ["Rain forecast in districts upstream", 0.9]
+    assert all("new" not in r for r in c.get("/data/week-2025-07-07.json").json())
+    s = c.get("/data/site.json").json()
+    assert s["new"]["hits"] == {"new": 1, "old": 0, "usual": 0} and s["new"]["slots"] == 1 and s["new"]["years"] == [2024]
+    assert s["weeks"][0]["planned_new"] == 2 and "planned_new" not in s["weeks"][1]
+    ask = lambda model, week="2024-07-01": c.post("/api/whatif", json={"week": week, "district": "B", "model": model})
+    assert ask("new").json()["before"] == {"p": 0.3, "rank": 1} and ask("old").json()["before"] == {"p": 0.02, "rank": 2}
+    assert ask("new", "2025-07-07").status_code == 404 and WhatIf(week=w.date(), district="B").model == "old"
+
+
 def test_every_district_and_interface_string_has_urdu():
     import re
     from sailabdesk.publish import PLAIN

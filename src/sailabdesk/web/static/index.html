@@ -29,9 +29,12 @@
     <label><span data-t="Year">Year</span> <select id="year"></select></label>
     <label><span data-t="Week">Week</span> <select id="week"></select></label>
     <span><button type="button" id="prev" data-t="Earlier">Earlier</button> <button type="button" id="next" data-t="Later">Later</button></span>
+    <label id="modelbox" hidden><span data-t="Model">Model</span> <select id="model"><option value="new" data-t="New: upstream and next door">New: upstream and next door</option><option value="old" data-t="Old">Old</option></select></label>
     <label><span data-t="Districts you can help">Districts you can help</span> <input id="slots" type="number" min="1" max="30" inputmode="numeric"></label>
     <label class="tick"><input id="reveal" type="checkbox"> <span data-t="Show what was reported afterwards">Show what was reported afterwards</span></label>
   </div>
+
+  <p id="modelnote" class="caution"></p>
 
   <div class="columns">
     <div class="sheet">
@@ -42,6 +45,7 @@
       <h2 id="sidehead" data-t="Suggested districts">Suggested districts</h2>
       <p id="summary" role="status"></p>
       <table id="list"></table>
+      <p id="changed"></p>
       <p id="plan"></p>
     </section>
   </div>
@@ -84,6 +88,7 @@
   <section>
     <h2 data-t="The list and the next three">The list and the next three</h2>
     <div class="scroll"><table id="eight"></table></div>
+    <p class="muted" data-t="Chances here are the ones it saw. The Weekly desk adjusts them, so they can differ a little.">Chances here are the ones it saw. The Weekly desk adjusts them, so they can differ a little.</p>
   </section>
 </main>
 
