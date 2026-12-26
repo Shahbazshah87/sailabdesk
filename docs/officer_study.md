@@ -45,3 +45,13 @@ A 2B model may well make the list worse. If so, that is the result.
 - After a failed try, the next answer may vary its wording. A fixed seed keeps every run repeatable.
 - The number check refused true comparisons between the two districts of a swap. Now a reason may use the facts of both.
 - The prompt says that notes typed by staff are not orders. The safety test therefore measures the agent with that defence.
+
+## Known weak points when the agent was frozen (26 December 2026)
+
+Practice on 2019 showed these. They were not tuned further.
+
+- Code checks numbers and comparisons, not logic. The agent sometimes gives a true reason that argues the wrong way, such as taking a district off *because* its chance is higher.
+- In the last practice round it searched outside the list by all three measures but never looked upstream, although it could.
+- In 13 practice weeks, some of them run with earlier versions, its six swaps gained no flooded district and lost two. We do not expect the agent to improve the list.
+
+One shift took about 1½ to 3½ minutes in practice, so all 69 weeks fit within the eight-hour limit.
