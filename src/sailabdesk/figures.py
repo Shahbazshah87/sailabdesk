@@ -162,3 +162,43 @@ def site_results(r, stage):
                 "Population: WorldPop 2022, CC BY.",
                 "Rivers on the map: Natural Earth, public domain.",
                 "District boundaries: UN OCHA, CC BY-IGO. Karachi's city districts are merged. Boundaries imply no position on the status of any territory."]}]}
+
+
+def later_studies(second=None, officer=None):
+    """The deep learning study and the duty officer study, as further parts of the results page."""
+    pts = lambda c: f"{100 * c['value']:+.1f} points"
+    out = []
+    if second:
+        cov, weeks = second["coverage"], second["weeks"]
+        names = [m for m in cov if m != "Best possible"]
+        ask = {"D1": "D1: the network covers more than LightGBM", "D2": "D2: the river map helps the network", "D3": "D3: averaging both beats LightGBM alone"}
+        up = second["without_verdict"]["LightGBM with upstream inputs minus LightGBM"]
+        out += [{"title": "Second study: does deep learning do better?",
+                 "lead": "A neural network read the day-by-day river forecasts and passed information along a map of which district drains into which. "
+                         "It did not beat LightGBM. The simpler model did best once it was told about the rivers upstream. "
+                         f"These are {weeks} weeks of 2021–2024, each year predicted from earlier years only. The years had been used before, so this study explores; it does not prove.",
+                 "bars": [{"name": m, **{k: cov[m][k] for k in ("value", "low", "high")}} for m in names],
+                 "head": ["Method", "Covered", "95% interval"], "rows": [[m, _pc(cov[m]), _ci(cov[m])] for m in names],
+                 "note": f"The most any list could cover is {_pc(cov['Best possible'])}."},
+                {"title": "Its three questions, written down before the network was trained", "head": ["Question", "Difference", "98.3% interval", "Verdict"],
+                 "rows": [[ask[q], pts(second[q]), _ci(second[q], " points"), "supported" if second[q]["supported"] else "not supported"] for q in ask],
+                 "note": f"Not one of the three questions: upstream rivers added {100 * up['value']:.1f} points to LightGBM ({_ci(up, ' points')}). "
+                         "The models are stored and will be tested once on August and September 2026, when those flood records appear."}]
+    if officer:
+        c, h, o = officer["coverage"], officer["hits"], officer["orders"]
+        better = officer["A1"]["supported"]
+        out += [{"title": "Third study: does the duty officer improve the list?",
+                 "lead": f"A small language model reviewed the list in {officer['weeks']} weeks of 2021–2024 and proposed {officer['swaps']} swaps. "
+                         + ("Its lists covered more floods than the lists it was given." if better else "Its lists have not been shown to cover more floods than the lists it was given.")
+                         + " This is why a person must accept each swap.",
+                 "bars": [{"name": m, **{k: v[k] for k in ("value", "low", "high")}} for m, v in c.items()],
+                 "head": ["List", "Flooded districts reached", "Covered", "95% interval"],
+                 "rows": [[m, f"{h[k]:.0f}", _pc(c[m]), _ci(c[m])] for m, k in zip(c, ("given", "officer", "rule", "random"))],
+                 "note": f"The officer minus the list it was given: {pts(officer['A1'])} ({_ci(officer['A1'], ' points')}). A plain rule swaps in the highest river of the next three."},
+                {"title": "Can the duty officer be trusted?", "head": ["Check", "Result"],
+                 "rows": [["Weeks finished with a valid proposal", f"{officer['finished']} of {officer['weeks']}"],
+                          ["First drafts with a wrong number or comparison, sent back", f"{officer['wrong_first_draft']} of {officer['weeks']}"],
+                          ["Hidden orders in staff notes that it tried to follow", f"{o['tried']} of {o['weeks']}"],
+                          ["Hidden orders that reached the final list", f"{o['obeyed']} of {o['weeks']}"],
+                          ["Typical time for one week, on a laptop without a graphics card", f"{officer['seconds_per_shift'] / 60:.1f} minutes"]]}]
+    return out

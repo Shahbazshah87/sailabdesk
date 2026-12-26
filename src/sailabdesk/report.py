@@ -3,7 +3,7 @@ import json
 import re
 
 from .config import ROOT
-from .figures import draw, site_results
+from .figures import draw, later_studies, site_results
 from .publish import basemap
 
 
@@ -27,6 +27,18 @@ def update_readme(r, stage, path=ROOT / "README.md"):
     path.write_text(new, encoding="utf-8")
 
 
+def website_results(r, stage):
+    """The results page: the main study, then the later ones where their result files exist."""
+    read = lambda name: json.loads(f.read_text(encoding="utf-8")) if (f := ROOT / f"results/{name}.json").exists() else None
+    s = site_results(r, stage)
+    s["tables"] += later_studies(read("second_study"), read("officer_study"))
+    data = s["sections"][-1]["items"]
+    data[1:1] = ["Which river flows where: GEOGLOWS v2, CC BY 4.0."]
+    if (ROOT / "results/officer_study.json").exists():
+        data.append("Duty officer: Qwen3.5 2B by Alibaba Cloud, Apache 2.0, run with llama.cpp, MIT.")
+    return s
+
+
 def rewrite(cfg, stage):
     """Redraw figures, map and text from the saved results. No model runs again."""
     r = json.loads((ROOT / f"results/{stage}.json").read_text(encoding="utf-8"))
@@ -36,4 +48,4 @@ def rewrite(cfg, stage):
     site = json.loads(f.read_text(encoding="utf-8"))
     if site["stage"] != stage:
         raise RuntimeError(f"the website holds {site['stage']} data, not {stage}")
-    f.write_text(json.dumps(site | basemap(cfg) | {"results": site_results(r, stage)}, ensure_ascii=False), encoding="utf-8")
+    f.write_text(json.dumps(site | basemap(cfg) | {"results": website_results(r, stage)}, ensure_ascii=False), encoding="utf-8")

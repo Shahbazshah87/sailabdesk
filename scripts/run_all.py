@@ -91,7 +91,7 @@ def main():
         quality(cfg, panel)
     figures.draw(r, stage)
     report.update_readme(r, stage)
-    study.make_site(cfg, panel, settings, fitted, figures.site_results(r, stage), stage)
+    study.make_site(cfg, panel, settings, fitted, report.website_results(r, stage), stage)
     print(json.dumps({k: r[k] for k in ("H1", "H2", "H3")}, indent=1))
 
 

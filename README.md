@@ -24,6 +24,8 @@ The test years, 2025 and 2026, were opened once, after the hypotheses, rules and
 
 So neither list is simply better. The choice depends on whether the aim is to reach more flooded districts or more people.
 
+**Then: does deep learning do better?** A graph neural network read the day-by-day river forecasts and passed information along a map of which district drains into which. It did not beat LightGBM: −0.4 points (98.3% interval −1.6 to 0.8). The best method in that study was LightGBM once it was told about upstream rivers, but that needs a fresh test. See [the second study](#second-study-a-flood-network).
+
 <!-- results:start -->
 ## Results for 2025–2026 (test years)
 
@@ -106,6 +108,32 @@ Remote districts get less news coverage, so their floods are under-counted and a
 H4 asks for both of its intervals to lie above zero. The share of slots that hit did (+16.9 points, 8.2 to 24.9); coverage just missed, so H4 counts as not supported.
 
 **A stricter look, added after the test.** Asking four questions gives four chances to be lucky. With wider 98.75% intervals, H1 still lies just above zero (0.1 to 3.8) and H2 touches it (0.0 to 1.7). Treat the river result as likely rather than settled.
+
+## Second study: a flood network
+
+The rules were written before the network was trained: [docs/second_study.md](docs/second_study.md). It uses 2021–2024 only, each year predicted from earlier years, and never the test years.
+
+The network, about 19,000 numbers in PyTorch, has four parts: a convolution over the 11 forecast days at up to six river points per district, attention over those points, two message-passing layers along the river map, and a recurrent layer over the last four Mondays. The river map comes from 127,634 river stretches in and around Pakistan.
+
+| Method | Flooded district-weeks covered, five slots | 95% interval |
+|---|---|---|
+| Usual districts | 7.9% | 6.4 to 10.0 |
+| LightGBM | 8.7% | 7.2 to 10.8 |
+| **LightGBM with upstream inputs** | **9.6%** | 8.2 to 11.6 |
+| Flood network | 8.3% | 7.0 to 10.2 |
+| Flood network without the river map | 7.6% | 6.2 to 9.3 |
+| Average of LightGBM and the network | 8.7% | 7.2 to 10.7 |
+
+None of its three hypotheses was supported. The network had only 69 to 120 past weeks to learn from, and the river forecasts it reads already come from a large neural network. Tests show that it does learn from upstream districts when the data holds such a pattern, and learns nothing from shuffled labels.
+
+The models are stored in [frozen/](frozen/) and will be scored once on 27 July to 28 September 2026, when those flood records are published.
+
+```
+uv sync --group deep                                   # adds PyTorch, about 0.5 GB
+uv run python scripts/second_study.py baselines
+uv run python scripts/second_study.py network          # about two hours on two cores; continues where it stopped
+uv run python scripts/second_study.py report
+```
 
 ## Run it
 
@@ -198,6 +226,7 @@ What was already known about 2025 and 2026 at that point, from checking that the
 | [Groundsource](https://doi.org/10.5281/zenodo.24553440), Google Research | Flood reports | CC BY 4.0 |
 | [Google Runoff Reanalysis and Reforecast](https://sites.research.google/gr/floodforecasting/resources/), 2026 model | River forecasts | CC BY 4.0 |
 | [CHIRPS-GEFS v3](https://data.chc.ucsb.edu/products/CHIRPS-GEFS/v3/), Climate Hazards Center, UC Santa Barbara | Rain forecasts | Public domain, CC BY 4.0 |
+| [GEOGLOWS v2](https://registry.opendata.aws/geoglows-v2/) river network | Which district drains into which | CC BY 4.0 |
 | [WorldPop 2022](https://data.humdata.org/dataset/worldpop-population-counts-2015-2030-pak), 1 km | Scoring by people reached | CC BY |
 | [Natural Earth](https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-rivers-lake-centerlines/) 5.1.2, rivers | Drawn on the website map only | Public domain |
 | [Pakistan boundaries](https://data.humdata.org/dataset/cod-ab-pak), UN OCHA | District shapes | CC BY-IGO |
@@ -224,4 +253,4 @@ No change to the data, models, rules or hypotheses after the test years were ope
 
 ## Tests
 
-`uv run pytest` checks, among other things, that no later forecast or article reaches a decision, that no year sits in two splits, that coverage matches a hand calculation, that shuffled labels give no skill, and that the test years cannot be opened twice.
+`uv run pytest` checks, among other things, that no later forecast or article reaches a decision, that no year sits in two splits, that coverage matches a hand calculation, that shuffled labels give no skill, and that the test years cannot be opened twice. The network's own checks need PyTorch and are skipped without it.

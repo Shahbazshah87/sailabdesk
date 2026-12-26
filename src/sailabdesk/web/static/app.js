@@ -435,7 +435,7 @@ function drawResults() {
     ...(lang === "ur" ? [el("p", { lang: "ur", dir: "rtl" }, T("This page is in English."))] : []),
     el("h1", {}, r.headline || "Results"), el("p", { class: "muted" }, r.title || ""),
     el("div", { class: "story" }, el("div", {}, ...(r.intro || []).map((t) => el("p", {}, t)),
-      ...(r.tables || []).flatMap((t) => [el("h2", {}, t.title), t.bars ? whiskers(t.bars) : null,
+      ...(r.tables || []).flatMap((t) => [el("h2", {}, t.title), t.lead ? el("p", {}, t.lead) : null, t.bars ? whiskers(t.bars) : null,
         el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ...t.head.map((h) => el("th", {}, h)))), el("tbody", {}, ...t.rows.map((q) => el("tr", {}, ...q.map((c) => el("td", {}, minus(c)))))))),
         t.note ? el("p", { class: "muted", style: "margin-top:8px" }, minus(t.note)) : null].filter(Boolean))),
     el("aside", {}, ...(r.sections || []).flatMap((s) => [el("h2", {}, s.title), ...s.items.map((t) => el("p", {}, t))]))));
