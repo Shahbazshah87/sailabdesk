@@ -53,6 +53,17 @@ def river_lines(cfg):
     return out
 
 
+def land(cfg):
+    """Natural Earth land, used only to draw the coast on the website map."""
+    out = cfg["data_dir"] / "raw/ne_10m_land.geojson"
+    if not out.exists():
+        blob = http.get(cfg["sources"]["land"]).content
+        if not json.loads(blob)["features"]:
+            raise RuntimeError("land file is incomplete")
+        out.write_bytes(blob)
+    return out
+
+
 def river_links(cfg):
     """River stretches in the box and the stretch each one flows into (GEOGLOWS v2)."""
     out = cfg["data_dir"] / "river_links.parquet"

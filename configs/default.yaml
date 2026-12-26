@@ -19,6 +19,7 @@ sources:
     last_day: 2026-08-01      # newest record in the file; later weeks cannot be scored
   boundaries: {hdx_package: cod-ab-pak, resource: pak_admin_boundaries.geojson.zip}
   rivers: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_rivers_lake_centerlines.geojson   # only drawn on the website map
+  land: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_land.geojson   # the coast, only drawn on the website map
   river: https://storage.googleapis.com/flood-forecasting/hydrologic_predictions/distributed_model_2026_11
   river_links: https://geoglows-v2.s3.amazonaws.com/tables      # which river stretch flows into which
   rain: https://data.chc.ucsb.edu/products/CHIRPS-GEFS/v3

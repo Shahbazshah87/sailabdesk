@@ -112,7 +112,9 @@ def test_every_district_and_interface_string_has_urdu():
     text, places = ur.split("const UR_PLACES")
     keys = lambda s: set(re.findall(r'"([^"]+)":\s*"', s))
     app, page = ((STATIC / f).read_text(encoding="utf-8") for f in ("app.js", "index.html"))
-    used = set(re.findall(r'\bT\("([^"]+)"', app)) | set(re.findall(r'data-(?:t|label)="([^"]+)"', page)) | set(PLAIN.values())
+    either = {k for pair in re.findall(r'\bT\([^";]*\? "([^"]+)" : "([^"]+)"', app) for k in pair}      # T(x ? "one" : "other")
+    assert {"Hide what happened", "No flood reported"} <= either
+    used = either | set(re.findall(r'\bT\("([^"]+)"', app)) | set(re.findall(r'data-(?:t|label)="([^"]+)"', page)) | set(PLAIN.values())
     assert not used - keys(text)
     assert len(re.findall(r"\bT = ", app)) == 1, "a local T would hide the translation function"
     names = (STATIC.parents[2] / "../data/districts.parquet").resolve()

@@ -118,7 +118,9 @@ def site_results(r, stage):
     if v:
         for q, h in zip(rows, ("H1", "H2", "H3", "H3", "H4", "H4")):
             q.append(says[v[h]])
+    reached = {n: round(cov[m]["value"] * r["flooded_district_weeks"]) for n, m in (("usual", "Usual districts"), ("model", "LightGBM"))}
     return {
+        "hero": {"slots": 5 * r["weeks"], **reached},
         "title": f"Results for {_period(stage)}",
         "headline": "The forecast list beat the usual list, by a small margin" if v and v["H1"]
                     else "The forecast list has not been shown to beat the usual list",
@@ -160,7 +162,7 @@ def site_results(r, stage):
                 "Flood reports: Groundsource, Google Research, CC BY 4.0.", "River forecasts: Google flood forecasting reforecast, CC BY 4.0.",
                 "Rain forecasts: CHIRPS-GEFS v3, Climate Hazards Center, UC Santa Barbara, public domain and CC BY 4.0.",
                 "Population: WorldPop 2022, CC BY.",
-                "Rivers on the map: Natural Earth, public domain.",
+                "Rivers and coast on the map: Natural Earth, public domain.",
                 "District boundaries: UN OCHA, CC BY-IGO. Karachi's city districts are merged. Boundaries imply no position on the status of any territory."]}]}
 
 
@@ -223,4 +225,22 @@ def later_studies(second=None, officer=None, reasons=None, crowd=None):
                  "rows": [[names[x["weight"]], f"{100 * x['people']:.1f}%", x["districts"]] for x in crowd["steps"]],
                  "note": f"The setting in between looks best: {a['districts']} flooded districts against {d['Usual districts']} for the usual list ({pts(a['districts_minus_usual'])}, {_ci(a['districts_minus_usual'], ' points')}), with about as many people. "
                          "This was noticed after the results, so it is a lead. It will be asked again on August and September 2026."}]
+    return out
+
+
+def answers(r, second=None, officer=None, crowd=None):
+    """Each study as one question, a short answer and the number behind it."""
+    h, v = site_results(r, "test" if r.get("verdicts") else "validation")["hero"], r.get("verdicts")
+    out = [{"ask": "Does a forecast beat the usual list?", "say": "Yes, by a little" if v and v["H1"] else "Not shown", "why": f"{h['model']} of {h['slots']} places went to a flooded district, against {h['usual']}. Tested once, on years the model had never seen."}]
+    if second:
+        n = {k: round(second["coverage"][k]["value"] * second["flooded_district_weeks"]) for k in ("LightGBM", "Flood network", "LightGBM with upstream inputs")}
+        out.append({"ask": "Does deep learning do better?", "say": "Yes" if second["D1"]["supported"] else "No",
+                    "why": f"The network reached {n['Flood network']} flooded districts, the simple model {n['LightGBM']}. Telling the simple model about rivers upstream and next door gave {n['LightGBM with upstream inputs']}."})
+    if officer:
+        out.append({"ask": "Can an AI agent improve the list?", "say": "Yes" if officer["A1"]["supported"] else "No",
+                    "why": f"Its version reached {officer['hits']['officer']} flooded districts, the list it was given {officer['hits']['given']}. It tried to follow {officer['orders']['tried']} of {officer['orders']['weeks']} hidden false orders; the checks stopped them all."})
+    if crowd:
+        a = crowd["afterwards"]
+        out.append({"ask": "Can the list reach more people?", "say": "Yes" if crowd["P1"]["supported"] else "Not proven",
+                    "why": f"A middle setting reached {a['districts']} flooded districts against {crowd['districts']['Usual districts']}, with about as many people. It was noticed afterwards and needs a fresh test."})
     return out

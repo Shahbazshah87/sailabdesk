@@ -210,7 +210,7 @@ uv run python scripts/run_all.py --export   # read-only copy of the website in d
 uv run python scripts/run_all.py --smoke    # tests on made-up data, no download
 ```
 
-On Windows, once the website data has been built, you can also double-click `start_website.bat`. The website is laid out like a printed flood bulletin with a survey map. The site is in English and Urdu, except the results page, which is in English only. In the exported copy, decisions stay in the visitor's own browser and the what-if sliders are switched off.
+On Windows, once the website data has been built, you can also double-click `start_website.bat`. The weekly desk is one screen: a map, the season as a row of weeks to click, and the list beside it. The site is in English and Urdu, except the results page, which is in English only. In the exported copy, decisions stay in the visitor's own browser and the what-if sliders are switched off.
 
 To repeat the test from scratch, run `git checkout prereg` first and then `--test`. `--test` opens the test years. It works once: see [the rules](#rules-fixed-before-the-test-years-were-opened).
 
@@ -292,14 +292,14 @@ What was already known about 2025 and 2026 at that point, from checking that the
 | [CHIRPS-GEFS v3](https://data.chc.ucsb.edu/products/CHIRPS-GEFS/v3/), Climate Hazards Center, UC Santa Barbara | Rain forecasts | Public domain, CC BY 4.0 |
 | [GEOGLOWS v2](https://registry.opendata.aws/geoglows-v2/) river network | Which district drains into which | CC BY 4.0 |
 | [WorldPop 2022](https://data.humdata.org/dataset/worldpop-population-counts-2015-2030-pak), 1 km | Scoring by people reached | CC BY |
-| [Natural Earth](https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-rivers-lake-centerlines/) 5.1.2, rivers | Drawn on the website map only | Public domain |
+| [Natural Earth](https://www.naturalearthdata.com/downloads/10m-physical-vectors/) 5.1.2, rivers and land | Drawn on the website map only | Public domain |
 | [Pakistan boundaries](https://data.humdata.org/dataset/cod-ab-pak), UN OCHA | District shapes | CC BY-IGO |
 
 The duty officer uses Qwen3.5 2B by Alibaba Cloud (Apache 2.0), in the compressed version published by Unsloth, and llama.cpp (MIT). Neither is stored in this repository.
 
 The global river archive is about 170 GB uncompressed. The pipeline finds the 84 blocks that hold Pakistan's main rivers, keeps the Mondays it needs, and drops the rest. For rain it reads only the needed rows from each 60 MB file. No data is stored in this repository.
 
-The website includes two fonts, Libre Franklin and Noto Nastaliq Urdu, under the SIL Open Font License. Their licence texts are in `src/sailabdesk/web/static/fonts`.
+The website includes two fonts, Overpass and Noto Nastaliq Urdu, under the SIL Open Font License. Their licence texts are in `src/sailabdesk/web/static/fonts`.
 
 ## Limits
 

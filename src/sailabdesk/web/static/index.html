@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SailabDesk</title>
 <meta name="description" content="A weekly flood-preparedness desk for Pakistan's districts. It replays past monsoon weeks and is not a flood warning.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230a5a9c'/%3E%3Cpath d='M0 16 16 0M-4 12 12-4M4 20 20 4' stroke='%23fff' stroke-width='2.2'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23c8106b'/%3E%3Cpath d='M0 16 16 0M-4 12 12-4M4 20 20 4' stroke='%23fff' stroke-width='2.2'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="static/style.css">
 </head>
 <body>
@@ -21,91 +21,79 @@
 </header>
 
 <main id="desk">
-  <h1 id="title"></h1>
-  <p id="issued"></p>
-  <p class="notice" data-t="Research demo, not an official flood warning. It replays past weeks.">Research demo, not an official flood warning. It replays past weeks.</p>
-
-  <div class="controls">
-    <label><span data-t="Year">Year</span> <select id="year"></select></label>
-    <label><span data-t="Week">Week</span> <select id="week"></select></label>
-    <span><button type="button" id="prev" data-t="Earlier">Earlier</button> <button type="button" id="next" data-t="Later">Later</button></span>
-    <label id="modelbox" hidden><span data-t="Model">Model</span> <select id="model"><option value="new" data-t="New: upstream and next door">New: upstream and next door</option><option value="old" data-t="Old">Old</option></select></label>
-    <label><span data-t="Districts you can help">Districts you can help</span> <input id="slots" type="number" min="1" max="30" inputmode="numeric"></label>
-    <label id="aimbox" hidden><span data-t="More districts">More districts</span> <input id="aim" type="range" min="0" max="4" step="1" value="0" aria-label="Rank by chance alone, or also by the number of people" data-label="Rank by chance alone, or also by the number of people"> <span data-t="More people">More people</span></label>
-    <label class="tick"><input id="reveal" type="checkbox"> <span data-t="Show what was reported afterwards">Show what was reported afterwards</span></label>
-  </div>
-
-  <p id="modelnote" class="caution"></p>
-
-  <div class="columns">
-    <div>
-    <div class="sheet">
-      <svg id="map" role="group" aria-label="Map of districts shaded by estimated flood chance" data-label="Map of districts shaded by estimated flood chance"></svg>
+  <div id="stage">
+    <div id="when">
+      <p data-t="Where to send help">Where to send help</p>
+      <h1 id="title"></h1>
+      <p id="issued"></p>
+      <p id="steps2"><button type="button" id="prev" data-t="Earlier">Earlier</button> <button type="button" id="next" data-t="Later">Later</button></p>
+      <button type="button" id="reveal" aria-pressed="false"></button>
       <div id="key"></div>
     </div>
-    <div id="score"></div>
+    <svg id="map" role="group" aria-label="Map of districts shaded by estimated flood chance" data-label="Map of districts shaded by estimated flood chance"></svg>
+    <div id="time">
+      <div id="years" role="group" aria-label="Year" data-label="Year"></div>
+      <div id="season"></div>
     </div>
-    <section aria-labelledby="sidehead">
-      <h2 id="sidehead" data-t="Suggested districts">Suggested districts</h2>
-      <p id="summary" role="status"></p>
-      <table id="list"></table>
+  </div>
+  <div id="panel">
+    <div class="tabs"><button type="button" data-view="picks" aria-pressed="true" data-t="Suggested districts">Suggested districts</button><button type="button" data-view="all" aria-pressed="false" data-t="All districts">All districts</button></div>
+    <section id="picks">
+      <div class="set">
+        <span data-t="Districts you can help">Districts you can help</span>
+        <span class="count"><button type="button" id="less" aria-label="One less" data-label="One less">−</button><input id="slots" type="number" min="1" max="30" inputmode="numeric" aria-label="Districts you can help" data-label="Districts you can help"><button type="button" id="more" aria-label="One more" data-label="One more">+</button></span>
+      </div>
+      <div class="set" id="modelbox" hidden>
+        <span data-t="Model">Model</span>
+        <span class="switch" id="model" role="group" aria-label="Model" data-label="Model"><button type="button" value="new" data-t="New">New</button><button type="button" value="old" data-t="Old">Old</button></span>
+      </div>
+      <div class="set aim" id="aimbox" hidden>
+        <span data-t="More districts">More districts</span>
+        <input id="aim" type="range" min="0" max="4" step="1" value="0" aria-label="Rank by chance alone, or also by the number of people" data-label="Rank by chance alone, or also by the number of people">
+        <span data-t="More people">More people</span>
+      </div>
+      <div id="outcome" hidden></div>
+      <ol id="list"></ol>
       <p id="changed"></p>
+      <p id="modelnote"></p>
+      <div id="score"></div>
       <p id="plan"></p>
     </section>
+    <section id="all" hidden>
+      <label class="find"><span data-t="Find a district">Find a district</span> <input id="find" type="search" autocomplete="off"></label>
+      <div class="scroll"><table id="table"></table></div>
+    </section>
+    <section id="district" hidden></section>
   </div>
-
-  <section>
-    <h2 id="seasonhead"></h2>
-    <div id="season"></div>
-  </section>
-
-  <section id="district"></section>
-
-  <section>
-    <h2 data-t="All districts">All districts</h2>
-    <p><label><span data-t="Find a district">Find a district</span> <input id="find" type="search" autocomplete="off"></label></p>
-    <div class="scroll tall"><table id="table"></table></div>
-  </section>
 </main>
 
-<main id="officer" hidden>
-  <h1 data-t="A second look by the duty officer">A second look by the duty officer</h1>
-  <p class="lead" data-t="The duty officer is a small language model that runs on this computer. It questions the weekly list, looks up facts and may propose up to two swaps. A program checks every number it writes, and a person decides.">The duty officer is a small language model that runs on this computer. It questions the weekly list, looks up facts and may propose up to two swaps. A program checks every number it writes, and a person decides.</p>
-  <p class="caution" data-t="In a test on past weeks its swaps did not improve the list, and more than a third of its reasons were faulty. Compare each reason with the facts below before you use it.">In a test on past weeks its swaps did not improve the list, and more than a third of its reasons were faulty. Compare each reason with the facts below before you use it.</p>
-  <p class="notice" data-t="Research demo, not an official flood warning. It replays past weeks.">Research demo, not an official flood warning. It replays past weeks.</p>
-  <div class="controls">
-    <label><span data-t="Week">Week</span> <select id="shift"></select></label>
-    <span><button type="button" id="before" data-t="Earlier">Earlier</button> <button type="button" id="after" data-t="Later">Later</button></span>
-    <label class="tick"><input id="reported" type="checkbox"> <span data-t="Show what was reported afterwards">Show what was reported afterwards</span></label>
-  </div>
-  <div class="columns">
-    <section>
-      <h2 data-t="What it proposes">What it proposes</h2>
-      <div id="swaps"></div>
-    </section>
-    <section>
-      <h2 data-t="How it got there">How it got there</h2>
-      <ol id="steps"></ol>
-      <p class="muted" data-t="It saw code numbers instead of district names and dates, so it could not answer from memory.">It saw code numbers instead of district names and dates, so it could not answer from memory.</p>
-    </section>
-  </div>
-  <section>
-    <h2 data-t="The list and the next three">The list and the next three</h2>
+<main id="officer" class="page" hidden>
+  <div class="band"><div>
+    <h1 data-t="A second look by the duty officer">A second look by the duty officer</h1>
+    <p data-t="The duty officer is a small language model that runs on this computer. It questions the weekly list, looks up facts and may propose up to two swaps. A program checks every number it writes, and a person decides.">The duty officer is a small language model that runs on this computer. It questions the weekly list, looks up facts and may propose up to two swaps. A program checks every number it writes, and a person decides.</p>
+    <div id="shifts"></div>
+  </div></div>
+  <div class="body">
+    <p class="caution" data-t="In a test on past weeks its swaps did not improve the list, and more than a third of its reasons were faulty. Compare each reason with the facts below before you use it.">In a test on past weeks its swaps did not improve the list, and more than a third of its reasons were faulty. Compare each reason with the facts below before you use it.</p>
+    <div class="shifthead"><h2 id="shiftname"></h2><span><button type="button" id="before" data-t="Earlier">Earlier</button> <button type="button" id="after" data-t="Later">Later</button> <button type="button" id="reported" aria-pressed="false" data-t="Show what happened">Show what happened</button></span></div>
+    <div class="columns">
+      <section><h3 data-t="What it proposes">What it proposes</h3><div id="swaps"></div></section>
+      <section><h3 data-t="How it got there">How it got there</h3><ol id="steps"></ol><p class="muted" data-t="It saw code numbers instead of district names and dates, so it could not answer from memory.">It saw code numbers instead of district names and dates, so it could not answer from memory.</p></section>
+    </div>
+    <h3 data-t="The list and the next three">The list and the next three</h3>
     <div class="scroll"><table id="eight"></table></div>
     <p class="muted" data-t="Chances here are the ones it saw. The Weekly desk adjusts them, so they can differ a little.">Chances here are the ones it saw. The Weekly desk adjusts them, so they can differ a little.</p>
-  </section>
+  </div>
 </main>
 
-<main id="log" hidden>
-  <h1 data-t="Decision log">Decision log</h1>
-  <p id="lognote"></p>
-  <div class="scroll"><table id="logtable"></table></div>
-  <p><button type="button" id="csv" data-t="Download as CSV">Download as CSV</button></p>
+<main id="log" class="page" hidden>
+  <div class="band"><div><h1 data-t="Decision log">Decision log</h1><p id="lognote"></p></div></div>
+  <div class="body"><div class="scroll"><table id="logtable"></table></div><p><button type="button" id="csv" data-t="Download as CSV">Download as CSV</button></p></div>
 </main>
 
-<main id="results" lang="en" dir="ltr" hidden></main>
+<main id="results" class="page" lang="en" dir="ltr" hidden></main>
 
-<footer data-t="Built on open data. Sources, licences and limits are under Results and data.">Built on open data. Sources, licences and limits are under Results and data.</footer>
+<footer><p data-t="Research demo, not an official flood warning. It replays past weeks.">Research demo, not an official flood warning. It replays past weeks.</p><p data-t="Built on open data. Sources, licences and limits are under Results and data.">Built on open data. Sources, licences and limits are under Results and data.</p></footer>
 <div id="tip" role="tooltip" hidden></div>
 <script src="static/ur.js"></script>
 <script src="static/app.js"></script>

@@ -73,7 +73,7 @@ def basemap(cfg, width=1000):
 
     # closing by 1 km removes hairline gaps between neighbouring districts
     provinces = [shapely.union_all(shapely.buffer(g.geometry.to_numpy(), 0.01)).buffer(-0.01) for _, g in d.groupby("province")]
-    frame = shapely.box(w - 0.4, south - 0.4, e + 0.4, n + 0.4)
+    frame = shapely.box(w - 24, south - 14, e + 24, n + 12)              # wide enough for a map that fills the screen
     feats = json.loads(ingest.river_lines(cfg).read_text(encoding="utf-8"))["features"]
     rivers = {}
     for f in feats:
@@ -81,10 +81,14 @@ def basemap(cfg, width=1000):
         if name in RIVERS:
             line = shapely.intersection(shapely.geometry.shape(f["geometry"]), frame)
             rivers[name] = rivers.get(name, "") + path(shapely.simplify(line, 0.01))
+    # land without country borders, so the map takes no position on any of them
+    coast = [shapely.intersection(shapely.make_valid(shapely.geometry.shape(f["geometry"])), frame) for f in json.loads(ingest.land(cfg).read_text(encoding="utf-8"))["features"]]
+    coast = [g for c in coast for g in shapely.get_parts(shapely.simplify(c, 0.02)) if g.geom_type == "Polygon" and g.area > 0.01]
     return {"viewBox": [0, 0, width, height],
             "districts": [{"id": i, "name": nm, "province": q, "path": path(s)}
                           for i, nm, q, s in zip(d.district, d["name"], d.province, shapely.simplify(geo, 0.012))],
             "map": {"proj": [round(float(v), 5) for v in (w, n, sx, sy)],
+                    "land": path(shapely.MultiPolygon(coast)),
                     "provinces": [path(shapely.simplify(p, 0.012)) for p in provinces],
                     "rivers": [{"name": k, "path": v} for k, v in rivers.items()]}}
 

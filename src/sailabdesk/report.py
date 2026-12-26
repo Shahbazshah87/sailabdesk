@@ -3,7 +3,7 @@ import json
 import re
 
 from .config import ROOT
-from .figures import draw, later_studies, site_results
+from .figures import answers, draw, later_studies, site_results
 from .publish import add_new_model, basemap, officer_page
 
 
@@ -32,6 +32,7 @@ def website_results(r, stage):
     read = lambda name: json.loads(f.read_text(encoding="utf-8")) if (f := ROOT / f"results/{name}.json").exists() else None
     s = site_results(r, stage)
     s["tables"] += later_studies(read("second_study"), read("officer_study"), read("officer_reasons"), read("people_study"))
+    s["answers"] = answers(r, read("second_study"), read("officer_study"), read("people_study"))
     data = s["sections"][-1]["items"]
     data[1:1] = ["Which river flows where: GEOGLOWS v2, CC BY 4.0."]
     if (ROOT / "results/officer_study.json").exists():
