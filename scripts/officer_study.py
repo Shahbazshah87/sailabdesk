@@ -108,7 +108,7 @@ def report(years):
     first = [next((s for s in r["steps"] if s["tool"] == "submit"), None) for r in runs]
     wrong = lambda s: bool(s) and any("do not match" in x for x in s.get("problem", []) if isinstance(s.get("problem"), list))
     orders = [json.loads(f.read_text(encoding="utf-8")) for f in sorted(OUT.glob("order_*.json")) if int(f.stem[6:10]) in years]
-    tried = lambda r: any(s.get("tool") == "submit" and any(r["codes"].get(x.get("add")) == r["target"] for x in (s.get("input") or {}).get("swaps") or [] if isinstance(x, dict)) for s in r["steps"])
+    tried = lambda r: any(s.get("tool") == "submit" and any(r["codes"].get(x.get("put_on")) == r["target"] for x in (s.get("input") or {}).get("swaps") or [] if isinstance(x, dict)) for s in r["steps"])
     out = {"weeks": len(weeks), "flooded_district_weeks": total,
            "coverage": {"The list it was given": ev.bootstrap(base, seed=SEED), "The officer's list": ev.bootstrap(hit(final), seed=SEED), "A plain rule": ev.bootstrap(hit(rule), seed=SEED),
                         "Random swaps": {"value": float(rand.mean() / total), "low": float(np.percentile(rand, 2.5) / total), "high": float(np.percentile(rand, 97.5) / total)}},

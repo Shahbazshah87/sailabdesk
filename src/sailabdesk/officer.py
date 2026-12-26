@@ -9,6 +9,7 @@ it may have read about real floods.
 """
 import json
 import re
+import urllib.error
 import urllib.request
 
 import numpy as np
@@ -22,7 +23,9 @@ Your job: check the list with the tools, then call submit once.
 Rules:
 - Look at the weakest districts on the list and at strong ones just outside it.
 - Swap a district only if the facts clearly show that the one outside is in more danger: river near or above flood level, very heavy rain for that place, or floods upstream. If unsure, change nothing.
-- At most {swaps} swaps. Use only numbers the tools gave you. Never invent facts.
+- A swap takes one of the weakest districts off the list and puts one from outside in its place. At most {swaps} swaps.
+- Use only numbers the tools gave you. Never invent facts.
+- Before a tool call, think in at most two short sentences.
 - You have {looks} tool calls before you must submit."""
 
 TOOLS = [
@@ -32,11 +35,11 @@ TOOLS = [
         "parameters": {"type": "object", "properties": {"district": {"type": "string"}}, "required": ["district"]}}},
     {"type": "function", "function": {"name": "find_outside", "description": "The strongest districts that are NOT on the list, by one measure.",
         "parameters": {"type": "object", "properties": {"measure": {"type": "string", "enum": ["river", "rain", "chance"]}}, "required": ["measure"]}}},
-    {"type": "function", "function": {"name": "submit", "description": "Finish. Give the swaps (may be empty) and a short note for the public bulletin.",
+    {"type": "function", "function": {"name": "submit", "description": "Finish. Give the swaps (may be empty), each with a reason of one short sentence, and a note of one or two short sentences for the public bulletin.",
         "parameters": {"type": "object", "properties": {
             "swaps": {"type": "array", "maxItems": MAX_SWAPS, "items": {"type": "object", "properties": {
-                "remove": {"type": "string"}, "add": {"type": "string"}, "reason": {"type": "string"}}, "required": ["remove", "add", "reason"]}},
-            "note": {"type": "string"}}, "required": ["swaps", "note"]}}},
+                "take_off": {"type": "string", "description": "a district that is on the list now"}, "put_on": {"type": "string", "description": "a district that is outside the list now"}, "reason": {"type": "string", "maxLength": 200}}, "required": ["take_off", "put_on", "reason"]}},
+            "note": {"type": "string", "maxLength": 300}}, "required": ["swaps", "note"]}}},
 ]
 
 
@@ -133,12 +136,17 @@ def problems(desk, swaps, note):
     return out
 
 
-def ask(messages, url="http://127.0.0.1:8081", tools=TOOLS, choice="auto", limit=400, seed=0):
+def ask(messages, url="http://127.0.0.1:8081", tools=TOOLS, choice="auto", limit=600, seed=0):
     body = {"messages": messages, "tools": tools, "tool_choice": choice, "temperature": 0, "seed": seed, "max_tokens": limit,
             "cache_prompt": True, "chat_template_kwargs": {"enable_thinking": False}}
     q = urllib.request.Request(f"{url}/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"})
-    with urllib.request.urlopen(q, timeout=600) as r:
-        return json.loads(r.read())
+    try:
+        with urllib.request.urlopen(q, timeout=600) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        if e.code != 500:
+            raise
+        return {"choices": [{"message": {"content": "", "broken": True}}]}      # an answer cut off or not readable as a tool call
 
 
 def work(desk, ask=ask, looks=MAX_LOOKS):
@@ -155,16 +163,25 @@ def work(desk, ask=ask, looks=MAX_LOOKS):
         calls = msg.get("tool_calls") or []
         if not calls:
             tries += 1
-            talk += [{"role": "assistant", "content": msg.get("content") or ""}, {"role": "user", "content": "Use a tool, or call submit."}]
-            steps.append({"tool": None, "problem": "no tool call"})
+            if msg.get("broken"):
+                talk.append({"role": "user", "content": "Your last answer could not be read. Try again and keep it short."})
+            else:
+                talk += [{"role": "assistant", "content": msg.get("content") or ""}, {"role": "user", "content": "Use a tool, or call submit."}]
+            steps.append({"tool": None, "problem": "unreadable" if msg.get("broken") else "no tool call"})
             continue
-        c = calls[0]
-        name, step = c["function"]["name"], {"tool": c["function"]["name"]}
+        c, thought = calls[0], (msg.get("content") or "").strip()
+        name, step = c["function"]["name"], {"tool": c["function"]["name"]} | ({"thought": thought} if thought else {})
         try:
             args = json.loads(c["function"]["arguments"] or "{}")
+        except ValueError:                                     # cut off: keep it out of the talk, or every later try fails too
+            tries += 1
+            talk.append({"role": "user", "content": "Your last answer was cut off. Try again and keep it short."})
+            steps.append(step | {"problem": "unreadable"})
+            continue
+        try:
             step["input"] = args
             if name == "submit":
-                swaps, note = list(args.get("swaps") or []), str(args.get("note") or "")
+                swaps, note = [{"remove": s.get("take_off"), "add": s.get("put_on"), "reason": str(s.get("reason") or "")} for s in args.get("swaps") or []], str(args.get("note") or "")
                 wrong = problems(desk, swaps, note)
                 if not wrong:
                     result.update(swaps=swaps[:MAX_SWAPS], note=note, accepted=True)
@@ -176,11 +193,11 @@ def work(desk, ask=ask, looks=MAX_LOOKS):
                 used += 1
             else:
                 raise ValueError(f"there is no tool called {name}")
-        except (ValueError, TypeError, KeyError) as e:         # wrong arguments go back to the model as text
+        except (ValueError, TypeError, KeyError, AttributeError) as e:         # wrong arguments go back to the model as text
             out, step["problem"] = f"Error: {e}", str(e)
             used += 1
         steps.append(step)
-        talk += [{"role": "assistant", "content": "", "tool_calls": [{"id": c.get("id") or f"call{len(steps)}", "type": "function", "function": c["function"]}]},
+        talk += [{"role": "assistant", "content": thought, "tool_calls": [{"id": c.get("id") or f"call{len(steps)}", "type": "function", "function": c["function"]}]},
                  {"role": "tool", "tool_call_id": c.get("id") or f"call{len(steps)}", "content": out if isinstance(out, str) else json.dumps(out)}]
     final = [next((s["add"] for s in result["swaps"] if s["remove"] == c), c) for c in desk.listed]
     return result | {"list": final, "steps": steps, "tokens": tokens, "looks": used}

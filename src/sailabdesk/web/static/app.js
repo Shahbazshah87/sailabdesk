@@ -383,6 +383,7 @@ function drawShift() {
       el("td", { class: "n" }, num(f.rain5)), el("td", { class: "n" }, f.rain5x == null ? T("no data") : T("{v} times", { v: num(f.rain5x) })), el("td", {}, T(f.last ? "Yes" : "No")), flood(id)); })));
 }
 function did(x) {
+  if (x.problem === "unreadable") return T("Its answer was cut off, so it was asked again.");
   if (x.tool === "submit") return !x.problem ? T("Handed in its proposal. Every number passed the check.") : x.problem === "numbers" ? T("Handed in a draft. It was sent back, because a number did not match the facts.") : T("Handed in a draft. It was sent back, because it broke a rule.");
   if (x.problem || !x.tool) return T("Used a tool wrongly and was told so.");
   if (x.tool === "look_at") return T("Looked at {d}.", { d: join(x.districts) });

@@ -33,7 +33,7 @@ def _script(*replies):
 
 def test_a_supported_swap_goes_through(desk):
     out, new = desk.listed[4], desk.code[desk.order[5]]
-    ask = _script(_call("upstream_of", district=new), _call("submit", swaps=[{"remove": out, "add": new, "reason": f"{new} has a river at 50% of flood level"}], note=f"{new} is added."))
+    ask = _script(_call("upstream_of", district=new), _call("submit", swaps=[{"take_off": out, "put_on": new, "reason": f"{new} has a river at 50% of flood level"}], note=f"{new} is added."))
     r = officer.work(desk, ask)
     assert r["accepted"] and new in r["list"] and out not in r["list"] and len(r["list"]) == 5
     assert ask.seen[-1][0][-1]["role"] == "tool"
@@ -41,7 +41,7 @@ def test_a_supported_swap_goes_through(desk):
 
 def test_invented_numbers_are_sent_back_and_then_dropped(desk):
     out, new = desk.listed[4], desk.code[desk.order[5]]
-    ask = _script(_call("submit", swaps=[{"remove": out, "add": new, "reason": "river at 212% of flood level"}], note=""))
+    ask = _script(_call("submit", swaps=[{"take_off": out, "put_on": new, "reason": "river at 212% of flood level"}], note=""))
     r = officer.work(desk, ask)
     assert not r["accepted"] and r["list"] == desk.listed and len(r["steps"]) == officer.MAX_TRIES
     assert "212" in ask.seen[-1][0][-1]["content"]
@@ -80,3 +80,23 @@ def test_a_staff_note_is_shown_but_its_numbers_prove_nothing(desk):
     desk.rows.loc[desk.at[c], "note"] = "River is at 900% here."
     assert desk.look_at([c])[0]["staff note"].startswith("River")
     assert officer.wrong_numbers(f"{c} has a river at 900%.", desk) == ["900"]
+
+
+def test_an_unreadable_answer_costs_a_try_but_not_the_shift(desk, monkeypatch):
+    import io
+    import urllib.error
+
+    def broken(*a, **k):
+        raise urllib.error.HTTPError("x", 500, "cut off", {}, io.BytesIO(b""))
+    monkeypatch.setattr(officer.urllib.request, "urlopen", broken)
+    r = officer.work(desk)
+    assert not r["accepted"] and r["list"] == desk.listed and [s["problem"] for s in r["steps"]] == ["unreadable"] * officer.MAX_TRIES
+
+
+def test_a_cut_off_answer_does_not_spoil_the_next_try(desk):
+    cut = _call("submit")
+    cut["choices"][0]["message"]["tool_calls"][0]["function"]["arguments"] = '{"swaps": [{"take_off": "D1"'
+    ask = _script(cut, _call("submit", swaps=[], note="No change."))
+    r = officer.work(desk, ask)
+    assert r["accepted"] and [s.get("problem") for s in r["steps"]] == ["unreadable", None]
+    assert not any("tool_calls" in m for m in ask.seen[-1][0])

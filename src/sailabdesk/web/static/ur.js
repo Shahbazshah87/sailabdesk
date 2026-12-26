@@ -36,6 +36,7 @@ const UR = {
   "No change. It would keep the list as it is.": "کوئی تبدیلی نہیں۔ یہ فہرست کو ویسا ہی رکھے گا۔", "Nothing. Its drafts failed the checks, so the list stays as it was.": "کچھ نہیں۔ اس کے مسودے جانچ میں ناکام رہے، اس لیے فہرست ویسی ہی رہے گی۔",
   "Its note for the bulletin": "بلیٹن کے لیے اس کا نوٹ", "Handed in its proposal. Every number passed the check.": "تجویز جمع کرائی۔ ہر عدد جانچ میں درست نکلا۔",
   "Handed in a draft. It was sent back, because a number did not match the facts.": "مسودہ جمع کرایا۔ واپس کر دیا گیا، کیونکہ ایک عدد معلومات سے نہیں ملتا تھا۔", "Handed in a draft. It was sent back, because it broke a rule.": "مسودہ جمع کرایا۔ واپس کر دیا گیا، کیونکہ اس میں ایک اصول توڑا گیا تھا۔",
+  "Its answer was cut off, so it was asked again.": "اس کا جواب ادھورا رہ گیا، اس لیے دوبارہ پوچھا گیا۔",
   "Used a tool wrongly and was told so.": "ایک ٹول غلط استعمال کیا اور اسے بتا دیا گیا۔", "Looked at {d}.": "{d} کی معلومات دیکھیں۔", "Checked which rivers flow into {d}.": "دیکھا کہ {d} میں کہاں سے پانی آتا ہے۔",
   "Searched outside the list for the highest rivers.": "فہرست سے باہر سب سے اونچے دریا تلاش کیے۔", "Searched outside the list for unusual rain.": "فہرست سے باہر غیر معمولی بارش تلاش کی۔", "Searched outside the list for the highest chance.": "فہرست سے باہر سب سے زیادہ امکان تلاش کیا۔",
   "Help {b} instead of {a}": "{a} کی جگہ {b} کی مدد کریں", "Use this swap": "یہ تبدیلی کریں", "Keep the list": "فہرست برقرار رکھیں", "Saved to the log.": "ریکارڈ میں محفوظ ہے۔", "no flood reported": "سیلاب رپورٹ نہیں ہوا",

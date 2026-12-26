@@ -155,8 +155,10 @@ def officer(cfg, years):
                 step["districts"] = [at[c] for c in (a.get("districts") or [a.get("district")]) if c in at]
             elif s["tool"] == "find_outside":
                 step["measure"] = a.get("measure")
-            if wrong:
-                step["problem"] = "numbers" if s["tool"] == "submit" and all("do not match" in w for w in wrong) else "rule" if s["tool"] == "submit" else "tool"
+            if isinstance(wrong, list):                    # a draft that failed the checks
+                step["problem"] = "numbers" if all("do not match" in w for w in wrong) else "rule"
+            elif wrong:
+                step["problem"] = "unreadable" if wrong == "unreadable" else "tool"
             steps.append(step)
         facts = {d: {"p": _num(x.chance / 100, 4), "river": _num(x.river, 0), "rain5": _num(x.rain5, 0), "rain5x": _num(x.rain_ratio, 1), "last": bool(x.last_week), "flooded": bool(x.flooded)}
                  for d, x in q.loc[sorted(set(at.values()))].iterrows()}

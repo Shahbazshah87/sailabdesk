@@ -91,7 +91,7 @@ def test_officer_page_shows_names_not_codes_and_takes_decisions(client, tmp_path
     pd.DataFrame({"week": pd.Timestamp("2022-07-04"), "district": ["A", "B"], "chance": [40.0, 30.0], "river": [50.0, np.nan], "rain5": [5.0, 90.0],
                   "rain_ratio": [1.0, 3.0], "last_week": 0, "flooded": [0, 1]}).to_parquet(tmp_path / "officer/facts.parquet")
     steps = [{"tool": "look_at", "input": {"districts": ["D7", "D99"]}}, {"tool": "upstream_of", "input": {"district": "D99"}, "problem": "unknown district D99"},
-             {"tool": "submit", "input": {}, "problem": ["These numbers in the note do not match the facts of the district in the same sentence: 12."]}, {"tool": "submit", "input": {}}]
+             {"tool": "submit", "input": {}, "problem": ["These numbers in the note do not match the facts of the district in the same sentence: 12."]}, {"tool": None, "problem": "unreadable"}, {"tool": "submit", "input": {}}]
     shift = {"week": "2022-07-04", "given": ["A"], "eight": ["A", "B"], "codes": {"D3": "A", "D7": "B"}, "accepted": True, "note": "Watch D7.", "steps": steps,
              "swaps": [{"remove": "D3", "add": "D7", "reason": "D7 has 3 times normal rain."}]}
     (tmp_path / "officer/shift_2022-07-04.json").write_text(json.dumps(shift))
@@ -100,7 +100,7 @@ def test_officer_page_shows_names_not_codes_and_takes_decisions(client, tmp_path
     c = TestClient(create_app(tmp_path / "site", tmp_path / "d2.sqlite"))
     w = c.get("/data/officer.json").json()["weeks"][0]
     assert w["swaps"] == [{"remove": "A", "add": "B", "reason": "{B} has 3 times normal rain."}] and w["note"] == "Watch {B}."
-    assert w["steps"] == [{"tool": "look_at", "districts": ["B"]}, {"tool": "upstream_of", "districts": [], "problem": "tool"}, {"tool": "submit", "problem": "numbers"}, {"tool": "submit"}]
+    assert w["steps"] == [{"tool": "look_at", "districts": ["B"]}, {"tool": "upstream_of", "districts": [], "problem": "tool"}, {"tool": "submit", "problem": "numbers"}, {"tool": None, "problem": "unreadable"}, {"tool": "submit"}]
     assert w["facts"]["B"] == {"p": 0.3, "river": None, "rain5": 90, "rain5x": 3.0, "last": False, "flooded": True} and w["floods"] == 1
     d = {"week": "2022-07-04", "slots": 5, "district": "A", "action": "override", "replacement": "B", "reason": "Duty officer: Beta has 3 times normal rain."}
     assert c.post("/api/decisions", json=d).status_code == 201
