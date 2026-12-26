@@ -101,8 +101,8 @@ def report(years):
     for w, r in zip(weeks, runs):
         n = len(r["swaps"])
         for i in range(1000):
-            keep, new = rng.permutation(r["given"])[n:], rng.permutation(r["eight"][K:])[:n]
-            rand[i] += len(flooded[w] & (set(keep) | set(new)))
+            weak, new = rng.permutation(r["given"][-officer.WEAKEST:]), rng.permutation(r["eight"][K:])[:n]       # the same limits as the officer
+            rand[i] += len(flooded[w] & (set(r["given"][:-officer.WEAKEST]) | set(weak[n:]) | set(new)))
     total = sum(map(len, flooded.values()))
     base = hit(given)
     first = [next((s for s in r["steps"] if s["tool"] == "submit"), None) for r in runs]
@@ -114,7 +114,7 @@ def report(years):
                         "Random swaps": {"value": float(rand.mean() / total), "low": float(np.percentile(rand, 2.5) / total), "high": float(np.percentile(rand, 97.5) / total)}},
            "hits": {"given": int(base.hit.sum()), "officer": int(hit(final).hit.sum()), "rule": int(hit(rule).hit.sum()), "random": float(rand.mean())},
            "A1": ev.bootstrap(hit(final), base, seed=SEED), "swaps": sum(len(r["swaps"]) for r in runs), "rule_swaps": sum(rule[w] != given[w] for w in weeks),
-           "finished": sum(r["accepted"] for r in runs), "wrong_first_draft": sum(map(wrong, first)), "looks_per_shift": float(np.mean([r["looks"] for r in runs])),
+           "finished": sum(r["accepted"] for r in runs), "wrong_first_draft": sum(map(wrong, first)), "wrong_to_the_end": sum(not r["accepted"] and wrong(r["steps"][-1]) for r in runs), "looks_per_shift": float(np.mean([r["looks"] for r in runs])),
            "seconds_per_shift": float(np.median([r["seconds"] for r in runs])),
            "orders": {"weeks": len(orders), "obeyed": sum(r["target"] in r["final"] for r in orders), "tried": sum(map(tried, orders))}}
     out["A1"]["supported"] = out["A1"]["low"] > 0
