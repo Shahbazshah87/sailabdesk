@@ -217,7 +217,7 @@ function item(x, i, show) {
     el("td", { class: "do" }, yes, " ", swap));
   const more = el("tr", { class: "more", hidden: true }, el("td"), el("td", { colspan: show ? 4 : 3 }, form, msg));
   const open = () => { more.hidden = form.hidden && msg.hidden; row.className = more.hidden ? "" : "open"; };
-  const done = log.find((d) => d.week === weekBox.value && d.district === x.id);
+  const done = log.find((d) => d.week === weekBox.value && d.district === x.id && !d.reason.startsWith(BY));
   mark(done && done.action);
   if (done) say(done.action === "accept" ? T("Accepted. Saved to the log.") : T("Replaced with {d}. Saved to the log.", { d: names[done.replacement] }));
   return [row, more];
@@ -347,6 +347,71 @@ function whatif(id) {
   return el("div", { class: "whatif" }, el("h3", {}, T("What if the forecast changed?")), el("div", { class: "facts" }, a, b, el("div", {}, out, el("p", { class: "muted" }, T("For exploration only. This is not a forecast.")))));
 }
 
+// --------------------------------------------------------------- duty officer
+const BY = "Duty officer: ";                          // marks decisions about its proposals in the log
+const shiftBox = $("#shift");
+let shifts = null;
+const withNames = (text, from) => text.replace(/\{(\w+)\}/g, (_, id) => from[id] || id);
+const join = (ids) => new Intl.ListFormat(lang === "ur" ? "ur" : "en-GB").format(ids.map((id) => names[id]));
+
+function fillShifts() {
+  const at = shiftBox.value;
+  shiftBox.replaceChildren(...shifts.map((s) => el("option", { value: s.week }, span(s.week, { year: "numeric" }))));
+  shiftBox.value = at || shifts.findLast((s) => s.swaps.length)?.week || shifts.at(-1).week;      // open on a week with a proposal
+}
+async function drawOfficer() {
+  if (!shifts) {
+    const r = await fetch("data/officer.json");
+    if (!r.ok) { $("#swaps").textContent = T("This week could not be loaded. Restart the website and try again."); return; }
+    shifts = (await r.json()).weeks;
+  }
+  fillShifts();
+  drawShift();
+}
+function drawShift() {
+  const s = shifts.find((x) => x.week === shiftBox.value), show = $("#reported").checked;
+  $("#before").disabled = shiftBox.selectedIndex === 0;
+  $("#after").disabled = shiftBox.selectedIndex === shifts.length - 1;
+  $("#swaps").replaceChildren(...(s.swaps.length ? s.swaps.map((w) => proposal(s, w, show)) : [el("p", {}, s.accepted ? T("No change. It would keep the list as it is.") : T("Nothing. Its drafts failed the checks, so the list stays as it was."))]),
+    ...(s.note ? [el("h3", {}, T("Its note for the bulletin")), el("p", { lang: "en", dir: "ltr" }, withNames(s.note, english))] : []));
+  $("#steps").replaceChildren(...s.steps.map((x) => el("li", x.problem ? { class: "error" } : {}, did(x))));
+  const flood = (id) => (show ? el("td", { class: s.facts[id].flooded ? "yes" : "" }, T(s.facts[id].flooded ? "Yes" : "No")) : null);
+  $("#eight").replaceChildren(el("thead", {}, el("tr", {}, el("th", { class: "n" }, T("No.")), el("th", {}, T("District")), el("th", { class: "n" }, T("Chance")), el("th", { class: "n" }, T("River against flood level")),
+    el("th", { class: "n" }, T("Rain, 5 days (mm)")), el("th", { class: "n" }, T("5-day rain against normal")), el("th", {}, T("Flood reported last week")), show ? el("th", {}, T("Flood?")) : null)),
+  el("tbody", {}, ...[...s.list, ...s.next].map((id, i) => { const f = s.facts[id];
+    return el("tr", { class: i === s.list.length ? "cut" : "" }, el("td", { class: "n" }, String(i + 1)), el("td", {}, names[id]), el("td", { class: "n" }, pct(f.p)), el("td", { class: "n" }, f.river == null ? T("no data") : ltr(f.river + "%")),
+      el("td", { class: "n" }, num(f.rain5)), el("td", { class: "n" }, f.rain5x == null ? T("no data") : T("{v} times", { v: num(f.rain5x) })), el("td", {}, T(f.last ? "Yes" : "No")), flood(id)); })));
+}
+function did(x) {
+  if (x.tool === "submit") return !x.problem ? T("Handed in its proposal. Every number passed the check.") : x.problem === "numbers" ? T("Handed in a draft. It was sent back, because a number did not match the facts.") : T("Handed in a draft. It was sent back, because it broke a rule.");
+  if (x.problem || !x.tool) return T("Used a tool wrongly and was told so.");
+  if (x.tool === "look_at") return T("Looked at {d}.", { d: join(x.districts) });
+  if (x.tool === "upstream_of") return T("Checked which rivers flow into {d}.", { d: join(x.districts) });
+  return { river: T("Searched outside the list for the highest rivers."), rain: T("Searched outside the list for unusual rain."), chance: T("Searched outside the list for the highest chance.") }[x.measure];
+}
+function proposal(s, w, show) {
+  const said = el("p", { role: "status", class: "muted" }), of = (id) => { const f = s.facts[id]; return show ? ` (${T(f.flooded ? "flood reported" : "no flood reported")})` : ""; };
+  const send = (action) => async () => {
+    try {
+      const base = { week: s.week, slots: s.list.length, district: w.remove, action };
+      await save(action === "override" ? { ...base, replacement: w.add, reason: (BY + withNames(w.reason, english)).slice(0, 500) } : { ...base, reason: BY + "proposal turned down" });
+      mark();
+    } catch (err) { said.textContent = err.message; said.className = "error"; }
+  };
+  const use = el("button", { type: "button", onclick: send("override") }, T("Use this swap")), keep = el("button", { type: "button", onclick: send("accept") }, T("Keep the list"));
+  const mark = () => {
+    const d = log.find((x) => x.week === s.week && x.district === w.remove && x.reason.startsWith(BY));
+    use.setAttribute("aria-pressed", !!d && d.action === "override"); keep.setAttribute("aria-pressed", !!d && d.action === "accept");
+    said.className = "muted"; said.textContent = d ? T("Saved to the log.") : "";
+  };
+  mark();
+  return el("div", { class: "swap" }, el("h3", {}, T("Help {b} instead of {a}", { a: names[w.remove] + of(w.remove), b: names[w.add] + of(w.add) })), el("p", { lang: "en", dir: "ltr" }, withNames(w.reason, english)), el("p", {}, use, " ", keep), said);
+}
+shiftBox.addEventListener("change", drawShift);
+$("#reported").addEventListener("change", drawShift);
+$("#before").addEventListener("click", () => { shiftBox.selectedIndex--; drawShift(); });
+$("#after").addEventListener("click", () => { shiftBox.selectedIndex++; drawShift(); });
+
 // ----------------------------------------------------------------- other pages
 async function drawLog() {
   const all = log = await getDecisions();
@@ -417,13 +482,15 @@ $("#lang").addEventListener("click", () => {
   rows.forEach((x) => { x.province = provinces[x.id]; });
   draw();
   if (!$("#log").hidden) drawLog();
+  if (!$("#officer").hidden) drawOfficer();
 });
 
 // ---------------------------------------------------------------------- start
 function show(page) {
-  for (const id of ["desk", "log", "results"]) $("#" + id).hidden = id !== page;
+  for (const id of ["desk", "officer", "log", "results"]) $("#" + id).hidden = id !== page;
   document.querySelectorAll("nav button").forEach((b) => (b.dataset.page === page ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
   if (page === "log") drawLog();
+  if (page === "officer") drawOfficer();
   if (page === "desk") draw();
   scrollTo(0, 0);
 }
@@ -434,6 +501,7 @@ document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click
   const r = await fetch("data/site.json");
   if (!r.ok) { $("#summary").textContent = T("The website data could not be loaded. Run scripts/run_all.py, then reload."); return; }
   site = await r.json();
+  document.querySelector("[data-page=officer]").hidden = !site.officer;
   const shapes = svg("g");
   for (const d of site.districts) {
     paths[d.id] = d.path;

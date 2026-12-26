@@ -2,7 +2,7 @@
 
 Needs llama-server on port 8081 with the model loaded. Every shift is saved, so a stopped run continues.
 
-  uv run python scripts/officer_study.py dev 6        # first weeks of 2019, for developing the prompt
+  uv run python scripts/officer_study.py dev 2 6      # weeks 2 to 6 of 2019, for developing the prompt; add 'order' for the staff note
   uv run python scripts/officer_study.py run          # the scored weeks, after the prompt is frozen
   uv run python scripts/officer_study.py report
 """
@@ -122,7 +122,7 @@ def report(years):
 
 
 if __name__ == "__main__":
-    what, rest = sys.argv[1], [int(a) for a in sys.argv[2:]]
+    what, rest = sys.argv[1], [int(a) for a in sys.argv[2:] if a.isdigit()]
     if what == "report":
         r = report(rest or rolling.YEARS)
         (ROOT / "results/officer_study.json").write_text(json.dumps(r, indent=1), encoding="utf-8")
@@ -130,8 +130,8 @@ if __name__ == "__main__":
     else:
         t, g = table(), flow.graph(cfg)
         if what == "dev":
-            for w in weeks_of(t, [2019])[:rest[0] if rest else 6]:
-                shift(t, w, g, again=True)
+            for w in weeks_of(t, [2019])[rest[0] - 1:rest[1]]:
+                shift(t, w, g, order_note="order" in sys.argv, again=True)
         elif what == "run":
             frozen()
             for i, w in enumerate(weeks_of(t, rest or rolling.YEARS)):

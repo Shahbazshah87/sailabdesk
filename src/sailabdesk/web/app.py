@@ -60,6 +60,8 @@ def create_app(site=None, database=None):
         raise SystemExit("No website data yet. Run: uv run python scripts/run_all.py")
     info = json.loads((site / "site.json").read_text(encoding="utf-8"))
     weeks, known = {w["week"] for w in info["weeks"]}, {d["id"]: d["name"] for d in info["districts"]}
+    if (site / "officer.json").exists():
+        weeks |= {w["week"] for w in json.loads((site / "officer.json").read_text(encoding="utf-8"))["weeks"]}
     with (site / "whatif.pkl").open("rb") as fh:      # written by our own pipeline
         bundle = pickle.load(fh)
     app = FastAPI(title="SailabDesk")
@@ -88,7 +90,7 @@ def create_app(site=None, database=None):
 
     @app.get("/data/{name}")
     def data(name: str):
-        if not re.fullmatch(r"(site|week-\d{4}-\d\d-\d\d)\.json", name) or not (site / name).exists():
+        if not re.fullmatch(r"(site|officer|week-\d{4}-\d\d-\d\d)\.json", name) or not (site / name).exists():
             raise HTTPException(404)
         return FileResponse(site / name, media_type="application/json")
 

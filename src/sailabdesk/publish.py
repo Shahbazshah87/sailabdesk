@@ -134,3 +134,33 @@ def write(cfg, panel, model, results, stage):
     (out / "site.json").write_text(json.dumps(site, ensure_ascii=False), encoding="utf-8")
     with (out / "whatif.pkl").open("wb") as fh:
         pickle.dump({"panel": panel, "predict": model}, fh)
+
+
+def officer(cfg, years):
+    """Write officer.json: every saved shift, with districts in place of the code numbers the model saw."""
+    from .officer import CODE
+    t = pd.read_parquet(cfg["data_dir"] / "officer/facts.parquet")
+    weeks = []
+    for f in sorted((cfg["data_dir"] / "officer").glob("shift_*.json")):
+        r = json.loads(f.read_text(encoding="utf-8"))
+        if int(r["week"][:4]) not in years:
+            continue
+        at, q = r["codes"], t[t.week == r["week"]].set_index("district")
+        text = lambda s: CODE.sub(lambda m: "{%s}" % at.get(m[0], m[0]), str(s))
+        steps = []
+        for s in r["steps"]:
+            a, wrong = s.get("input") or {}, s.get("problem")
+            step = {"tool": s["tool"]}
+            if s["tool"] in ("look_at", "upstream_of"):
+                step["districts"] = [at[c] for c in (a.get("districts") or [a.get("district")]) if c in at]
+            elif s["tool"] == "find_outside":
+                step["measure"] = a.get("measure")
+            if wrong:
+                step["problem"] = "numbers" if s["tool"] == "submit" and all("do not match" in w for w in wrong) else "rule" if s["tool"] == "submit" else "tool"
+            steps.append(step)
+        facts = {d: {"p": _num(x.chance / 100, 4), "river": _num(x.river, 0), "rain5": _num(x.rain5, 0), "rain5x": _num(x.rain_ratio, 1), "last": bool(x.last_week), "flooded": bool(x.flooded)}
+                 for d, x in q.loc[sorted(set(at.values()))].iterrows()}
+        weeks.append({"week": r["week"], "list": r["given"], "next": r["eight"][len(r["given"]):], "steps": steps, "facts": facts, "note": text(r["note"]), "accepted": r["accepted"],
+                      "swaps": [{"remove": at[s["remove"]], "add": at[s["add"]], "reason": text(s.get("reason", ""))} for s in r["swaps"]], "floods": int(q.flooded.sum())})
+    (cfg["data_dir"] / "site/officer.json").write_text(json.dumps({"weeks": weeks}, ensure_ascii=False), encoding="utf-8")
+    return len(weeks)

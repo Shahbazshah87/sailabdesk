@@ -117,6 +117,14 @@ th.n, td.n { text-align: end; }
 .chart { display: block; width: 100%; max-width: 430px; direction: ltr; }
 .chart text { font-size: 12px; fill: var(--ink); }
 
+/* duty officer */
+.lead { max-width: 720px; }
+#steps { margin: 0 0 12px; padding-inline-start: 22px; }
+#steps li { padding: 5px 0; border-bottom: 1px solid var(--hair); }
+.swap { border-bottom: 1px solid var(--rule); margin-bottom: 14px; padding-bottom: 4px; }
+#eight .cut td { border-top: 2px solid var(--ink); }
+#eight .yes { color: var(--blue); font-weight: 600; }
+
 /* results */
 .story { display: grid; grid-template-columns: minmax(0, 720px) minmax(0, 300px); justify-content: space-between; gap: 0 50px; font-size: 16px; line-height: 1.55; margin-top: 14px; }
 .story h2 { margin: 32px 0 8px; }

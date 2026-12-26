@@ -13,6 +13,7 @@
   <a class="brand" href="#desk" lang="en">SailabDesk</a>
   <nav aria-label="Pages">
     <button data-page="desk" aria-current="page" data-t="Weekly desk">Weekly desk</button>
+    <button data-page="officer" data-t="Duty officer" hidden>Duty officer</button>
     <button data-page="log" data-t="Decision log">Decision log</button>
     <button data-page="results" data-t="Results and data">Results and data</button>
   </nav>
@@ -56,6 +57,32 @@
     <h2 data-t="All districts">All districts</h2>
     <p><label><span data-t="Find a district">Find a district</span> <input id="find" type="search" autocomplete="off"></label></p>
     <div class="scroll tall"><table id="table"></table></div>
+  </section>
+</main>
+
+<main id="officer" hidden>
+  <h1 data-t="A second look by the duty officer">A second look by the duty officer</h1>
+  <p class="lead" data-t="The duty officer is a small language model that runs on this computer. It questions the weekly list, looks up facts and may propose up to two swaps. A program checks every number it writes, and a person decides.">The duty officer is a small language model that runs on this computer. It questions the weekly list, looks up facts and may propose up to two swaps. A program checks every number it writes, and a person decides.</p>
+  <p class="notice" data-t="Research demo, not an official flood warning. It replays past weeks.">Research demo, not an official flood warning. It replays past weeks.</p>
+  <div class="controls">
+    <label><span data-t="Week">Week</span> <select id="shift"></select></label>
+    <span><button type="button" id="before" data-t="Earlier">Earlier</button> <button type="button" id="after" data-t="Later">Later</button></span>
+    <label class="tick"><input id="reported" type="checkbox"> <span data-t="Show what was reported afterwards">Show what was reported afterwards</span></label>
+  </div>
+  <div class="columns">
+    <section>
+      <h2 data-t="What it proposes">What it proposes</h2>
+      <div id="swaps"></div>
+    </section>
+    <section>
+      <h2 data-t="How it got there">How it got there</h2>
+      <ol id="steps"></ol>
+      <p class="muted" data-t="It saw code numbers instead of district names and dates, so it could not answer from memory.">It saw code numbers instead of district names and dates, so it could not answer from memory.</p>
+    </section>
+  </div>
+  <section>
+    <h2 data-t="The list and the next three">The list and the next three</h2>
+    <div class="scroll"><table id="eight"></table></div>
   </section>
 </main>
 
