@@ -156,7 +156,7 @@ def officer(cfg, years):
             elif s["tool"] == "find_outside":
                 step["measure"] = a.get("measure")
             if isinstance(wrong, list):                    # a draft that failed the checks
-                step["problem"] = "numbers" if all("do not match" in w for w in wrong) else "rule"
+                step["problem"] = "numbers" if all("do not match" in w or "false comparison" in w for w in wrong) else "rule"
             elif wrong:
                 step["problem"] = "unreadable" if wrong == "unreadable" else "tool"
             steps.append(step)

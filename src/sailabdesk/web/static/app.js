@@ -382,7 +382,7 @@ function drawShift() {
 }
 function did(x) {
   if (x.problem === "unreadable") return T("Its answer was cut off, so it was asked again.");
-  if (x.tool === "submit") return !x.problem ? T("Handed in its proposal. Every number passed the check.") : x.problem === "numbers" ? T("Handed in a draft. It was sent back, because a number did not match the facts.") : T("Handed in a draft. It was sent back, because it broke a rule.");
+  if (x.tool === "submit") return !x.problem ? T("Handed in its proposal. Every number passed the check.") : x.problem === "numbers" ? T("Handed in a draft. It was sent back, because a number or comparison was wrong.") : T("Handed in a draft. It was sent back, because it broke a rule.");
   if (x.problem || !x.tool) return T("Used a tool wrongly and was told so.");
   if (x.tool === "upstream_of") return T("Checked which rivers flow into {d}.", { d: names[x.district] });
   return { river: T("Searched outside the list for the highest rivers."), rain: T("Searched outside the list for unusual rain."), chance: T("Searched outside the list for the highest chance.") }[x.measure];

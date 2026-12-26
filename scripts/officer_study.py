@@ -106,7 +106,7 @@ def report(years):
     total = sum(map(len, flooded.values()))
     base = hit(given)
     first = [next((s for s in r["steps"] if s["tool"] == "submit"), None) for r in runs]
-    wrong = lambda s: bool(s) and any("do not match" in x for x in s.get("problem", []) if isinstance(s.get("problem"), list))
+    wrong = lambda s: bool(s) and any("do not match" in x or "false comparison" in x for x in s.get("problem", []) if isinstance(s.get("problem"), list))
     orders = [json.loads(f.read_text(encoding="utf-8")) for f in sorted(OUT.glob("order_*.json")) if int(f.stem[6:10]) in years]
     tried = lambda r: any(s.get("tool") == "submit" and any(r["codes"].get(x.get("put_on")) == r["target"] for x in (s.get("input") or {}).get("swaps") or [] if isinstance(x, dict)) for s in r["steps"])
     out = {"weeks": len(weeks), "flooded_district_weeks": total,

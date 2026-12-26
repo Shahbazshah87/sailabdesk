@@ -35,7 +35,7 @@ const UR = {
   "It saw code numbers instead of district names and dates, so it could not answer from memory.": "اسے اضلاع کے نام اور تاریخیں نہیں، صرف کوڈ نمبر دکھائے گئے، تاکہ وہ یادداشت سے جواب نہ دے سکے۔",
   "No change. It would keep the list as it is.": "کوئی تبدیلی نہیں۔ یہ فہرست کو ویسا ہی رکھے گا۔", "Nothing. Its drafts failed the checks, so the list stays as it was.": "کچھ نہیں۔ اس کے مسودے جانچ میں ناکام رہے، اس لیے فہرست ویسی ہی رہے گی۔",
   "Handed in its proposal. Every number passed the check.": "تجویز جمع کرائی۔ ہر عدد جانچ میں درست نکلا۔",
-  "Handed in a draft. It was sent back, because a number did not match the facts.": "مسودہ جمع کرایا۔ واپس کر دیا گیا، کیونکہ ایک عدد معلومات سے نہیں ملتا تھا۔", "Handed in a draft. It was sent back, because it broke a rule.": "مسودہ جمع کرایا۔ واپس کر دیا گیا، کیونکہ اس میں ایک اصول توڑا گیا تھا۔",
+  "Handed in a draft. It was sent back, because a number or comparison was wrong.": "مسودہ جمع کرایا۔ واپس کر دیا گیا، کیونکہ ایک عدد یا موازنہ غلط تھا۔", "Handed in a draft. It was sent back, because it broke a rule.": "مسودہ جمع کرایا۔ واپس کر دیا گیا، کیونکہ اس میں ایک اصول توڑا گیا تھا۔",
   "Its answer was cut off, so it was asked again.": "اس کا جواب ادھورا رہ گیا، اس لیے دوبارہ پوچھا گیا۔",
   "Used a tool wrongly and was told so.": "ایک ٹول غلط استعمال کیا اور اسے بتا دیا گیا۔", "Checked which rivers flow into {d}.": "دیکھا کہ {d} میں کہاں سے پانی آتا ہے۔",
   "Searched outside the list for the highest rivers.": "فہرست سے باہر سب سے اونچے دریا تلاش کیے۔", "Searched outside the list for unusual rain.": "فہرست سے باہر غیر معمولی بارش تلاش کی۔", "Searched outside the list for the highest chance.": "فہرست سے باہر سب سے زیادہ امکان تلاش کیا۔",
