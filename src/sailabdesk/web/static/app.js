@@ -352,7 +352,6 @@ const BY = "Duty officer: ";                          // marks decisions about i
 const shiftBox = $("#shift");
 let shifts = null;
 const withNames = (text, from) => text.replace(/\{(\w+)\}/g, (_, id) => from[id] || id);
-const join = (ids) => new Intl.ListFormat(lang === "ur" ? "ur" : "en-GB").format(ids.map((id) => names[id]));
 
 function fillShifts() {
   const at = shiftBox.value;
@@ -372,8 +371,7 @@ function drawShift() {
   const s = shifts.find((x) => x.week === shiftBox.value), show = $("#reported").checked;
   $("#before").disabled = shiftBox.selectedIndex === 0;
   $("#after").disabled = shiftBox.selectedIndex === shifts.length - 1;
-  $("#swaps").replaceChildren(...(s.swaps.length ? s.swaps.map((w) => proposal(s, w, show)) : [el("p", {}, s.accepted ? T("No change. It would keep the list as it is.") : T("Nothing. Its drafts failed the checks, so the list stays as it was."))]),
-    ...(s.note ? [el("h3", {}, T("Its note for the bulletin")), el("p", { lang: "en", dir: "ltr" }, withNames(s.note, english))] : []));
+  $("#swaps").replaceChildren(...(s.swaps.length ? s.swaps.map((w) => proposal(s, w, show)) : [el("p", {}, s.accepted ? T("No change. It would keep the list as it is.") : T("Nothing. Its drafts failed the checks, so the list stays as it was."))]));
   $("#steps").replaceChildren(...s.steps.map((x) => el("li", x.problem ? { class: "error" } : {}, did(x))));
   const flood = (id) => (show ? el("td", { class: s.facts[id].flooded ? "yes" : "" }, T(s.facts[id].flooded ? "Yes" : "No")) : null);
   $("#eight").replaceChildren(el("thead", {}, el("tr", {}, el("th", { class: "n" }, T("No.")), el("th", {}, T("District")), el("th", { class: "n" }, T("Chance")), el("th", { class: "n" }, T("River against flood level")),
@@ -386,8 +384,7 @@ function did(x) {
   if (x.problem === "unreadable") return T("Its answer was cut off, so it was asked again.");
   if (x.tool === "submit") return !x.problem ? T("Handed in its proposal. Every number passed the check.") : x.problem === "numbers" ? T("Handed in a draft. It was sent back, because a number did not match the facts.") : T("Handed in a draft. It was sent back, because it broke a rule.");
   if (x.problem || !x.tool) return T("Used a tool wrongly and was told so.");
-  if (x.tool === "look_at") return T("Looked at {d}.", { d: join(x.districts) });
-  if (x.tool === "upstream_of") return T("Checked which rivers flow into {d}.", { d: join(x.districts) });
+  if (x.tool === "upstream_of") return T("Checked which rivers flow into {d}.", { d: names[x.district] });
   return { river: T("Searched outside the list for the highest rivers."), rain: T("Searched outside the list for unusual rain."), chance: T("Searched outside the list for the highest chance.") }[x.measure];
 }
 function proposal(s, w, show) {
