@@ -56,11 +56,11 @@ class FloodNet(nn.Module):
 
 
 class Data:
-    """Weeks in order, districts in graph order. `fit` marks the weeks used for scaling."""
+    """Weeks in order, districts in graph order. `fit` marks the weeks used for scaling, unless `scale` is given."""
 
-    def __init__(self, weeks, flat, river, size, y, up, near, fit, lags=4):
+    def __init__(self, weeks, flat, river, size, y, up, near, fit, lags=4, scale=None):
         t = lambda a: torch.as_tensor(np.asarray(a), dtype=torch.float32)
-        mean, sd = np.nanmean(flat[fit], (0, 1)), np.nanstd(flat[fit], (0, 1)) + 1e-6
+        mean, sd = self.scale = scale or (np.nanmean(flat[fit], (0, 1)), np.nanstd(flat[fit], (0, 1)) + 1e-6)
         z = np.clip(np.nan_to_num((flat - mean) / sd), -6, 6)
         here = np.ones(z.shape[:2] + (1,))
         pad = lambda a: np.concatenate([np.zeros((1, *a.shape[1:])), a])       # row 0 = "no such week"

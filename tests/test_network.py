@@ -76,3 +76,24 @@ def test_one_lucky_pass_does_not_decide_when_to_stop():
     assert nw.best_pass([0.9, 0.1]) == (-1.0, 0)
     score, at = nw.best_pass([0.30, 0.10, 0.10, 0.18, 0.20, 0.19, 0.12])
     assert at == 5 and np.isclose(score, 0.19)
+
+
+def test_stored_models_answer_like_the_fitted_ones(tmp_path):
+    import json
+    import pandas as pd
+    from sailabdesk import frozen, models
+    data, fit, last, y = _toy()
+    nets = [nw.train(data, fit, SMALL, i, True, epochs=2) for i in range(2)]
+    for i, n in enumerate(nets):
+        np.savez(tmp_path / f"network_{i}.npz", **{k: v.numpy() for k, v in n.state_dict().items()})
+    p = pd.DataFrame(np.random.default_rng(0).normal(size=(600, 2)), columns=["a", "b"])
+    p["flooded"] = (p.a > 0).astype(int)
+    m = models.Boosted(["a", "b"], models.LGB_GRID[0], bags=2).fit(p)
+    for i, b in enumerate(m.ms):
+        b.booster_.save_model(tmp_path / f"lightgbm_{i}.txt")
+    (tmp_path / "settings.json").write_text(json.dumps({"network": {"settings": SMALL}, "lightgbm": {"inputs": ["a", "b"]}}))
+    np.savez(tmp_path / "scale.npz", mean=data.scale[0], sd=data.scale[1])
+    assert np.allclose(frozen.tree_scores("lightgbm", p, tmp_path), m.predict(p))
+    assert np.allclose(frozen.network_scores("network", True, data, last, tmp_path), np.mean([nw.predict(n, data, last, True) for n in nets], axis=0), atol=1e-5)
+    mean, sd = frozen.scale(tmp_path)
+    assert np.allclose(mean, data.scale[0]) and np.allclose(sd, data.scale[1])
