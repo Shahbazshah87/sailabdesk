@@ -119,4 +119,6 @@ def compare(p, scores, cfg):
         if a in hits and b in hits:
             r[q] = ev.bootstrap(hits[a], hits[b], seed=seed, level=1 - 0.05 / 3) | {"interval_95": ev.bootstrap(hits[a], hits[b], seed=seed)}
             r[q]["supported"] = r[q]["low"] > 0
+    up = "LightGBM with upstream inputs"                # no verdict: this was not one of the three questions
+    r["without_verdict"] = {f"{up} minus {b}": ev.bootstrap(hits[up], hits[b], seed=seed) for b in ("LightGBM", "Flood network", "Usual districts") if up in hits and b in hits}
     return r

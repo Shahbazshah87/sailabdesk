@@ -60,3 +60,33 @@ Also reported, without a verdict: LightGBM with upstream inputs, average precisi
 - The way upstream districts are found was corrected: the first version counted a river along a border as flowing back. LightGBM with upstream inputs was scored only after this fix.
 - For speed, each week is read once per batch and reused as memory for later weeks, and batches hold neighbouring weeks. The network itself is the same; a test checks that the answers do not change.
 - The number of passes is picked by the average of three neighbouring passes. The first version did not apply this to the first two passes and stopped 2021 after a single lucky one, seen on the check year 2019. It was fixed, and 2021 was trained again, before any score for 2021 to 2024 had been looked at.
+
+## Result (26 December 2026)
+
+The flood network did **not** beat LightGBM. None of the three hypotheses is supported.
+
+Share of the 1,573 flooded district-weeks covered with five slots a week, over 69 weeks of 2021–2024, with 95% intervals:
+
+| Method | Covered | Interval |
+|---|---|---|
+| Usual districts | 7.9% | 6.4 to 10.0 |
+| LightGBM | 8.7% | 7.2 to 10.8 |
+| LightGBM with upstream inputs | 9.6% | 8.2 to 11.6 |
+| Flood network | 8.3% | 7.0 to 10.2 |
+| Flood network without the map | 7.6% | 6.2 to 9.3 |
+| Average of both | 8.7% | 7.2 to 10.7 |
+| A perfect list | 17.3% | 14.1 to 22.1 |
+
+| Question | Difference, points | 98.3% interval | Supported |
+|---|---|---|---|
+| D1: network minus LightGBM | −0.4 | −1.6 to 0.8 | No |
+| D2: network minus the same network without the map | +0.8 | −0.2 to 1.9 | No |
+| D3: average of both minus LightGBM | 0.0 | −0.7 to 0.8 | No |
+
+**Without a verdict:** the best method was the simple model once it was told about upstream and touching districts. It covered 0.9 points more than plain LightGBM (95% interval 0.1 to 1.8) and 1.3 points more than the network (0.2 to 2.5). This comparison was not one of the three questions and is not corrected for looking at several methods, so it is a lead to test, not a finding. In 2021 it was worse than plain LightGBM.
+
+By people instead of districts, the usual list still covers most: 33.7%, against 24.1% for LightGBM and 26.7% for the network.
+
+**A likely reason:** the network has up to 19,000 numbers to learn from only 69 to 120 past weeks. The river forecast it reads is already the output of a large neural network trained by Google, so most of the pattern in the daily flows may already be in the summary inputs.
+
+The models for the later test on August and September 2026 are kept in [`frozen/`](../frozen/).
