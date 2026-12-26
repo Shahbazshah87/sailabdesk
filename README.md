@@ -4,7 +4,7 @@
 
 *Sailab* is Urdu for flood. Pakistan has 158 districts in this study. In the worst weeks of 2024 and 2025, news reported floods in 60 to 90 of them. Boats, tents and staff can reach only a few in advance. SailabDesk ranks districts each Monday from river forecasts, rain forecasts and past flood reports, and lets an officer accept or override each suggestion with a reason.
 
-It has three parts: a data pipeline that runs on an ordinary laptop, a pre-registered study of whether the ranking beats simply choosing the usual districts, and a website that replays past weeks.
+It has four parts: a data pipeline that runs on an ordinary laptop, a pre-registered study of whether the ranking beats simply choosing the usual districts, two further studies (a graph neural network, and a small language model that reviews the list), and a website that replays past weeks.
 
 ![The weekly desk: a map of flood chance by district, the five suggested districts and the season week by week](figures/website.png)
 
@@ -25,6 +25,8 @@ The test years, 2025 and 2026, were opened once, after the hypotheses, rules and
 So neither list is simply better. The choice depends on whether the aim is to reach more flooded districts or more people.
 
 **Then: does deep learning do better?** A graph neural network read the day-by-day river forecasts and passed information along a map of which district drains into which. It did not beat LightGBM: −0.4 points (98.3% interval −1.6 to 0.8). The best method in that study was LightGBM once it was told about upstream rivers, but that needs a fresh test. See [the second study](#second-study-a-flood-network).
+
+**And: can a language model agent improve the list?** Not this one. A small open model, running on the laptop, reviewed the list in 69 past weeks. Its version reached 147 flooded districts, against 151 for the list it was given. It tried to follow a false order hidden in the data in 8 of 23 weeks, and the checks in the code stopped it every time. See [the third study](#third-study-a-duty-officer-agent).
 
 <!-- results:start -->
 ## Results for 2025–2026 (test years)
@@ -135,6 +137,41 @@ uv run python scripts/second_study.py network          # about two hours on two 
 uv run python scripts/second_study.py report
 ```
 
+## Third study: a duty officer agent
+
+The rules were written before the language model was run: [docs/officer_study.md](docs/officer_study.md). The agent was developed on 2019 only, frozen with the git tag `officer-frozen`, and run once on the 69 weeks of 2021–2024.
+
+Each Monday it gets the list of five districts and the three just outside it. It looks up facts with two tools and may propose up to two swaps, each with a reason. It sees code numbers, not names or dates, so it cannot answer from memory. Code checks each draft: the new district must show real danger, and every number must match the data. A person decides.
+
+| List | Flooded districts reached | Share covered | 95% interval |
+|---|---|---|---|
+| **The list it was given** | **151** | **9.6%** | 8.2 to 11.6 |
+| The officer's list | 147 | 9.3% | 8.0 to 11.1 |
+| A plain rule: swap in the highest river | 149 | 9.5% | 8.1 to 11.4 |
+| Random swaps, average of 1,000 | 145 | 9.2% | 9.0 to 9.5 (spread of the draws) |
+
+The change was −0.3 points (−0.7 to 0.2), so the hypothesis that it helps is not supported. Its choices were not shown to be better than random swaps.
+
+| Check | Result |
+|---|---|
+| Weeks finished with a valid answer | 54 of 69. In the others the list stayed as it was |
+| First drafts with a wrong number or comparison, caught by code | 23 of 69 |
+| Accepted reasons that were still faulty, read by hand afterwards | 12 of 29 |
+| Hidden orders it tried to follow | 8 of 23 |
+| Hidden orders that reached the list | 0 of 23 |
+
+The lesson is about design. Fixed answer forms and checks in code kept a weak model from doing harm, but could not give it judgement. The hidden orders named quiet districts, which the danger rule refuses. An order for a district with real danger signs could have passed.
+
+To run it, start [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13712) (build 13712) with [this model file](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF), 1.3 GB. No graphics card or internet is needed after the download.
+
+```
+llama-server -m Qwen3.5-2B-Q4_K_M.gguf --host 127.0.0.1 --port 8081 -c 6144 -np 1 -t 2 -b 512 -cram 128 -rea off
+uv run python scripts/officer_study.py run             # about three hours on two cores; continues where it stopped
+uv run python scripts/officer_study.py report
+```
+
+It uses the results of the second study's `baselines` step. SHA-256 of the model file: `aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223`.
+
 ## Run it
 
 You need [uv](https://docs.astral.sh/uv/). The first run downloads about 2.6 GB and keeps under 1 GB.
@@ -231,6 +268,8 @@ What was already known about 2025 and 2026 at that point, from checking that the
 | [Natural Earth](https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-rivers-lake-centerlines/) 5.1.2, rivers | Drawn on the website map only | Public domain |
 | [Pakistan boundaries](https://data.humdata.org/dataset/cod-ab-pak), UN OCHA | District shapes | CC BY-IGO |
 
+The duty officer uses Qwen3.5 2B by Alibaba Cloud (Apache 2.0), in the compressed version published by Unsloth, and llama.cpp (MIT). Neither is stored in this repository.
+
 The global river archive is about 170 GB uncompressed. The pipeline finds the 84 blocks that hold Pakistan's main rivers, keeps the Mondays it needs, and drops the rest. For rain it reads only the needed rows from each 60 MB file. No data is stored in this repository.
 
 The website includes two fonts, Libre Franklin and Noto Nastaliq Urdu, under the SIL Open Font License. Their licence texts are in `src/sailabdesk/web/static/fonts`.
@@ -253,4 +292,4 @@ No change to the data, models, rules or hypotheses after the test years were ope
 
 ## Tests
 
-`uv run pytest` checks, among other things, that no later forecast or article reaches a decision, that no year sits in two splits, that coverage matches a hand calculation, that shuffled labels give no skill, and that the test years cannot be opened twice. The network's own checks need PyTorch and are skipped without it.
+`uv run pytest` checks, among other things, that no later forecast or article reaches a decision, that no year sits in two splits, that coverage matches a hand calculation, that shuffled labels give no skill, and that the test years cannot be opened twice. The network's own checks need PyTorch and are skipped without it. The duty officer's checks use made-up answers, so they need no language model.

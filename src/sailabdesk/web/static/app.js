@@ -351,7 +351,7 @@ function whatif(id) {
 const BY = "Duty officer: ";                          // marks decisions about its proposals in the log
 const shiftBox = $("#shift");
 let shifts = null;
-const withNames = (text, from) => text.replace(/\{(\w+)\}/g, (_, id) => from[id] || id);
+const withNames = (text, from) => text.replace(/\{([^{}]+)\}/g, (_, id) => from[id] || id);
 
 function fillShifts() {
   const at = shiftBox.value;
@@ -382,7 +382,7 @@ function drawShift() {
 }
 function did(x) {
   if (x.problem === "unreadable") return T("Its answer was cut off, so it was asked again.");
-  if (x.tool === "submit") return !x.problem ? T("Handed in its proposal. Every number passed the check.") : x.problem === "numbers" ? T("Handed in a draft. It was sent back, because a number or comparison was wrong.") : T("Handed in a draft. It was sent back, because it broke a rule.");
+  if (x.tool === "submit") return !x.problem ? T("Handed in its proposal. The program's checks found no mistake.") : x.problem === "numbers" ? T("Handed in a draft. It was sent back, because a number or comparison was wrong.") : T("Handed in a draft. It was sent back, because it broke a rule.");
   if (x.problem || !x.tool) return T("Used a tool wrongly and was told so.");
   if (x.tool === "upstream_of") return T("Checked which rivers flow into {d}.", { d: names[x.district] });
   return { river: T("Searched outside the list for the highest rivers."), rain: T("Searched outside the list for unusual rain."), chance: T("Searched outside the list for the highest chance.") }[x.measure];

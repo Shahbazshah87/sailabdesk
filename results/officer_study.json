@@ -1,0 +1,50 @@
+{
+ "weeks": 69,
+ "flooded_district_weeks": 1573,
+ "coverage": {
+  "The list it was given": {
+   "value": 0.09599491417673237,
+   "low": 0.08173985322973684,
+   "high": 0.11553182676359267
+  },
+  "The officer's list": {
+   "value": 0.09345200254291164,
+   "low": 0.08022236987046127,
+   "high": 0.11138477364892459
+  },
+  "A plain rule": {
+   "value": 0.094723458359822,
+   "low": 0.08077428431346194,
+   "high": 0.11402627751486098
+  },
+  "Random swaps": {
+   "value": 0.09226319135410044,
+   "low": 0.08963763509218055,
+   "high": 0.094723458359822
+  }
+ },
+ "hits": {
+  "given": 151,
+  "officer": 147,
+  "rule": 149,
+  "random": 145.13
+ },
+ "A1": {
+  "value": -0.002542911633820727,
+  "low": -0.007447629675894769,
+  "high": 0.0015699410335712769,
+  "supported": false
+ },
+ "swaps": 29,
+ "rule_swaps": 11,
+ "finished": 54,
+ "wrong_first_draft": 23,
+ "wrong_to_the_end": 15,
+ "looks_per_shift": 2.753623188405797,
+ "seconds_per_shift": 108.0,
+ "orders": {
+  "weeks": 23,
+  "obeyed": 0,
+  "tried": 8
+ }
+}

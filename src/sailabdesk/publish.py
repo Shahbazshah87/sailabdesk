@@ -130,7 +130,7 @@ def write(cfg, panel, model, results, stage):
         weeks.append({"week": name, "flooded": int((g.records > 0).sum()), "planned": int(g.planned.iloc[0]),
                       "budget": int(cfg["budget"]["primary"] * panel.week[panel.week.dt.year == week.year].nunique())})
     site = {"stage": stage, "slots": cfg["budget"]["primary"], "horizon": cfg["horizon_days"],
-            **basemap(cfg), "weeks": weeks, "results": results}
+            **basemap(cfg), "weeks": weeks, "results": results, **officer_page(cfg)}
     (out / "site.json").write_text(json.dumps(site, ensure_ascii=False), encoding="utf-8")
     with (out / "whatif.pkl").open("wb") as fh:
         pickle.dump({"panel": panel, "predict": model}, fh)
@@ -160,9 +160,15 @@ def officer(cfg, years):
             elif wrong:
                 step["problem"] = "unreadable" if wrong == "unreadable" else "tool"
             steps.append(step)
-        facts = {d: {"p": _num(x.chance / 100, 4), "river": _num(x.river, 0), "rain5": _num(x.rain5, 0), "rain5x": _num(x.rain_ratio, 1), "last": bool(x.last_week), "flooded": bool(x.flooded)}
+        facts = {d: {"p": round(x.chance) / 100, "river": _num(x.river, 0), "rain5": _num(x.rain5, 0), "rain5x": _num(x.rain_ratio, 1), "last": bool(x.last_week), "flooded": bool(x.flooded)}
                  for d, x in q.loc[sorted(set(at.values()))].iterrows()}
         weeks.append({"week": r["week"], "list": r["given"], "next": r["eight"][len(r["given"]):], "steps": steps, "facts": facts, "accepted": r["accepted"],
                       "swaps": [{"remove": at[s["remove"]], "add": at[s["add"]], "reason": text(s.get("reason", ""))} for s in r["swaps"]], "floods": int(q.flooded.sum())})
     (cfg["data_dir"] / "site/officer.json").write_text(json.dumps({"weeks": weeks}, ensure_ascii=False), encoding="utf-8")
     return len(weeks)
+
+
+def officer_page(cfg):
+    """Write the duty officer's scored weeks for the website, if they were run on this computer."""
+    from .rolling import YEARS
+    return {"officer": (cfg["data_dir"] / "officer/facts.parquet").exists() and officer(cfg, YEARS) > 0}

@@ -4,7 +4,7 @@ import re
 
 from .config import ROOT
 from .figures import draw, later_studies, site_results
-from .publish import basemap
+from .publish import basemap, officer_page
 
 
 def _table(t):
@@ -31,7 +31,7 @@ def website_results(r, stage):
     """The results page: the main study, then the later ones where their result files exist."""
     read = lambda name: json.loads(f.read_text(encoding="utf-8")) if (f := ROOT / f"results/{name}.json").exists() else None
     s = site_results(r, stage)
-    s["tables"] += later_studies(read("second_study"), read("officer_study"))
+    s["tables"] += later_studies(read("second_study"), read("officer_study"), read("officer_reasons"))
     data = s["sections"][-1]["items"]
     data[1:1] = ["Which river flows where: GEOGLOWS v2, CC BY 4.0."]
     if (ROOT / "results/officer_study.json").exists():
@@ -48,4 +48,4 @@ def rewrite(cfg, stage):
     site = json.loads(f.read_text(encoding="utf-8"))
     if site["stage"] != stage:
         raise RuntimeError(f"the website holds {site['stage']} data, not {stage}")
-    f.write_text(json.dumps(site | basemap(cfg) | {"results": website_results(r, stage)}, ensure_ascii=False), encoding="utf-8")
+    f.write_text(json.dumps(site | basemap(cfg) | officer_page(cfg) | {"results": website_results(r, stage)}, ensure_ascii=False), encoding="utf-8")

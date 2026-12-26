@@ -1,0 +1,18 @@
+{
+ "what": "Read after scoring; not planned in docs/officer_study.md. Each reason of an accepted swap was compared with the facts the agent had. Listed: reasons with a claim the facts contradict, an argument for the district taken off, or another district than the two swapped.",
+ "read": 29,
+ "faulty": [
+  {"week": "2021-06-14", "swap": "D137 to D110", "fault": "calls D137 the weakest on the list; D43 was weaker"},
+  {"week": "2021-06-21", "swap": "D98 to D154", "fault": "calls D98 the weakest on the list; D44 was weaker"},
+  {"week": "2022-07-11", "swap": "D108 to D137", "fault": "argues that D108, the district taken off, is in more danger"},
+  {"week": "2022-08-08", "swap": "D149 to D100", "fault": "says 42 mm of rain is higher than 87 mm"},
+  {"week": "2022-08-15", "swap": "D137 to D135", "fault": "is about D103, which was not swapped"},
+  {"week": "2022-09-19", "swap": "D63 to D41", "fault": "argues that D63, the district taken off, has the higher chance"},
+  {"week": "2022-09-26", "swap": "D16 to D139", "fault": "says 2% is at least half of 10%, and compares with D44, which was not swapped"},
+  {"week": "2023-07-17", "swap": "D126 to D117", "fault": "says 59% is higher than 60%, and 106% higher than 142%"},
+  {"week": "2023-08-21", "swap": "D129 to D51", "fault": "says 19% is a higher chance than 33%"},
+  {"week": "2024-07-08", "swap": "D152 to D85", "fault": "calls D152 the weakest on the list; D96 was weaker"},
+  {"week": "2024-09-02", "swap": "D98 to D152", "fault": "says 43% is a higher chance; D98 had 53%"},
+  {"week": "2024-09-09", "swap": "D99 to D18", "fault": "says 15% is less than half of 22%"}
+ ]
+}

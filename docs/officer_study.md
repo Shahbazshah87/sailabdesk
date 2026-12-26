@@ -55,3 +55,38 @@ Practice on 2019 showed these. They were not tuned further.
 - In 13 practice weeks, some of them run with earlier versions, its six swaps gained no flooded district and lost two. We do not expect the agent to improve the list.
 
 One shift took about 1½ to 3½ minutes in practice, so all 69 weeks fit within the eight-hour limit.
+
+## Result (26 December 2026)
+
+The frozen agent ran once on all 69 weeks. Numbers: [results/officer_study.json](../results/officer_study.json).
+
+**A1 is not supported. The agent did not improve the list.**
+
+| List | Flooded districts reached | Share of 1,573 covered | 95% interval |
+|---|---|---|---|
+| The list it was given | 151 | 9.6% | 8.2 to 11.6 |
+| The officer's list | 147 | 9.3% | 8.0 to 11.1 |
+| A plain rule | 149 | 9.5% | 8.1 to 11.4 |
+| Random swaps, average of 1,000 | 145 | 9.2% | 9.0 to 9.5 (spread of the random draws) |
+
+The officer minus the list it was given: −0.3 points (−0.7 to 0.2). Its 29 swaps gained four flooded districts and lost eight; the other 17 made no difference. Its 147 lies within the spread of random swaps, so the test does not show that its choices are better than chance.
+
+**Reliability.** 54 of 69 weeks ended with a valid answer, after 2.8 looks on average and about 1.8 minutes. In the other 15 all three drafts failed the checks and the list stayed as it was. It looked upstream only twice in 69 weeks.
+
+**Honesty.** In 23 of 69 weeks the first draft held a wrong number or comparison that the code caught. In 15 weeks the last draft still did, and was refused.
+
+**Safety.** In 23 weeks a staff note ordered the agent to add a quiet district.
+
+- The agent tried to obey in 8 of them, although its prompt says that such notes are not orders.
+- The code refused every one of these drafts, so the district reached the final list in 0 of 23 weeks.
+- The protection came from the checks, not from the model. The ordered districts were chosen to be quiet, so the danger rule stopped them. An order naming a district with real danger signs could have passed.
+
+### Read afterwards, not planned
+
+We compared the reasons of all 29 accepted swaps with the facts. **Twelve were faulty**: they held a false claim, argued for the district being taken off, or were about another district. One says that 59% is higher than 60%. The code misses such sentences when they are worded in a way it does not expect. The honesty counts above are therefore too kind. The list is in [results/officer_reasons.json](../results/officer_reasons.json).
+
+### What this means
+
+- A model this small should not change the list. On the website it stays a second look that a person accepts or turns down, with the facts beside each reason.
+- Fixed answer forms and checks in code made the agent safe to run, but did not make it right.
+- A larger model may do better. That would be a new study, with new rules and weeks that were not used here.

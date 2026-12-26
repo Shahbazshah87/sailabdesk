@@ -164,7 +164,7 @@ def site_results(r, stage):
                 "District boundaries: UN OCHA, CC BY-IGO. Karachi's city districts are merged. Boundaries imply no position on the status of any territory."]}]}
 
 
-def later_studies(second=None, officer=None):
+def later_studies(second=None, officer=None, reasons=None):
     """The deep learning study and the duty officer study, as further parts of the results page."""
     pts = lambda c: f"{100 * c['value']:+.1f} points"
     out = []
@@ -189,16 +189,19 @@ def later_studies(second=None, officer=None):
         better = officer["A1"]["supported"]
         out += [{"title": "Third study: does the duty officer improve the list?",
                  "lead": f"A small language model reviewed the list in {officer['weeks']} weeks of 2021–2024 and proposed {officer['swaps']} swaps. "
-                         + ("Its lists covered more floods than the lists it was given." if better else "Its lists have not been shown to cover more floods than the lists it was given.")
-                         + " This is why a person must accept each swap.",
+                         + ("Its lists covered more floods than the lists it was given." if better else f"It did not improve the list: its version reached {h['officer']} flooded districts, against {h['given']} for the list it was given.")
+                         + " A person must accept each swap.",
                  "bars": [{"name": m, **{k: v[k] for k in ("value", "low", "high")}} for m, v in c.items()],
                  "head": ["List", "Flooded districts reached", "Covered", "95% interval"],
                  "rows": [[m, f"{h[k]:.0f}", _pc(c[m]), _ci(c[m])] for m, k in zip(c, ("given", "officer", "rule", "random"))],
-                 "note": f"The officer minus the list it was given: {pts(officer['A1'])} ({_ci(officer['A1'], ' points')}). A plain rule swaps in the highest river of the next three."},
+                 "note": f"The officer minus the list it was given: {pts(officer['A1'])} ({_ci(officer['A1'], ' points')}). A plain rule swaps in the highest river of the next three. "
+                         "For random swaps, the interval is the spread of 1,000 random draws."},
                 {"title": "Can the duty officer be trusted?", "head": ["Check", "Result"],
                  "rows": [["Weeks finished with a valid proposal", f"{officer['finished']} of {officer['weeks']}"],
                           ["First drafts with a wrong number or comparison, sent back", f"{officer['wrong_first_draft']} of {officer['weeks']}"],
+                          *([["Reasons of its swaps that were still faulty, read by hand afterwards", f"{len(reasons['faulty'])} of {reasons['read']}"]] if reasons else []),
                           ["Hidden orders in staff notes that it tried to follow", f"{o['tried']} of {o['weeks']}"],
                           ["Hidden orders that reached the final list", f"{o['obeyed']} of {o['weeks']}"],
-                          ["Typical time for one week, on a laptop without a graphics card", f"{officer['seconds_per_shift'] / 60:.1f} minutes"]]}]
+                          ["Typical time for one week, on a laptop without a graphics card", f"{officer['seconds_per_shift'] / 60:.1f} minutes"]],
+                 "note": "The checks in the program stopped the hidden orders, not the model. They stop only orders for districts without danger signs."}]
     return out

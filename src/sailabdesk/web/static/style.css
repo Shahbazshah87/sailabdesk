@@ -21,7 +21,7 @@ section { margin-top: 34px; }
 button, select, input { font: inherit; color: inherit; }
 button, select, input[type=number], input[type=search], input[type=text] { background: #fff; border: 1px solid #8c8c8c; border-radius: 2px; padding: 3px 8px; min-height: 31px; }
 button { cursor: pointer; }
-button:hover:not(:disabled) { background: #f0f0f0; }
+button:hover:not(:disabled, [aria-pressed=true]) { background: #f0f0f0; }
 button:disabled { color: #9a9a9a; border-color: var(--rule); cursor: default; }
 button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
 input[type=number] { width: 62px; }
@@ -118,10 +118,11 @@ th.n, td.n { text-align: end; }
 .chart text { font-size: 12px; fill: var(--ink); }
 
 /* duty officer */
-.lead { max-width: 720px; }
+.lead, .caution { max-width: 720px; }
 #steps { margin: 0 0 12px; padding-inline-start: 22px; }
 #steps li { padding: 5px 0; border-bottom: 1px solid var(--hair); }
 .swap { border-bottom: 1px solid var(--rule); margin-bottom: 14px; padding-bottom: 4px; }
+#eight :is(td, th):nth-child(7) { padding-inline-start: 24px; }
 #eight .cut td { border-top: 2px solid var(--ink); }
 #eight .yes { color: var(--blue); font-weight: 600; }
 
