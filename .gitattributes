@@ -1,0 +1,3 @@
+# stored models must keep their exact bytes
+frozen/*.txt -text
+frozen/*.npz binary

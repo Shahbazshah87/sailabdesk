@@ -1,0 +1,979 @@
+{
+ "lightgbm": {
+  "settings": {
+   "num_leaves": 4,
+   "min_child_samples": 120,
+   "n_estimators": 250,
+   "reg_lambda": 1
+  },
+  "inputs": [
+   "hist_rate",
+   "hist_rate_month",
+   "hist_records_1y",
+   "flooded_last_week",
+   "flooded_last_4w",
+   "log_area",
+   "week_of_season",
+   "rain5_mean",
+   "rain5_max",
+   "rain10_mean",
+   "rain10_max",
+   "rain5_ratio",
+   "rain10_ratio",
+   "river_peak_ratio2",
+   "river_peak_ratio20",
+   "river_top3_ratio2",
+   "river_rise",
+   "river_log_flow"
+  ]
+ },
+ "lightgbm_upstream": {
+  "settings": {
+   "num_leaves": 8,
+   "min_child_samples": 40,
+   "n_estimators": 250,
+   "reg_lambda": 1
+  },
+  "inputs": [
+   "hist_rate",
+   "hist_rate_month",
+   "hist_records_1y",
+   "flooded_last_week",
+   "flooded_last_4w",
+   "log_area",
+   "week_of_season",
+   "rain5_mean",
+   "rain5_max",
+   "rain10_mean",
+   "rain10_max",
+   "rain5_ratio",
+   "rain10_ratio",
+   "river_peak_ratio2",
+   "river_peak_ratio20",
+   "river_top3_ratio2",
+   "river_rise",
+   "river_log_flow",
+   "up_rain5_mean",
+   "up_rain5_max",
+   "up_rain10_mean",
+   "up_rain10_max",
+   "up_rain5_ratio",
+   "up_rain10_ratio",
+   "up_river_peak_ratio2",
+   "up_river_peak_ratio20",
+   "up_river_top3_ratio2",
+   "up_river_rise",
+   "up_river_log_flow",
+   "near_rain5_mean",
+   "near_rain5_max",
+   "near_rain10_mean",
+   "near_rain10_max",
+   "near_rain5_ratio",
+   "near_rain10_ratio",
+   "near_river_peak_ratio2",
+   "near_river_peak_ratio20",
+   "near_river_top3_ratio2",
+   "near_river_rise",
+   "near_river_log_flow"
+  ]
+ },
+ "network": {
+  "settings": {
+   "hidden": 16,
+   "dropout": 0.1,
+   "decay": 0.001
+  },
+  "epochs": 29,
+  "average_precision": 0.45852514390124566,
+  "tried": [
+   {
+    "settings": {
+     "hidden": 16,
+     "dropout": 0.1,
+     "decay": 0.001
+    },
+    "epochs": 29,
+    "average_precision": 0.45852514390124566
+   },
+   {
+    "settings": {
+     "hidden": 16,
+     "dropout": 0.4,
+     "decay": 0.03
+    },
+    "epochs": 44,
+    "average_precision": 0.4577358706369148
+   },
+   {
+    "settings": {
+     "hidden": 32,
+     "dropout": 0.1,
+     "decay": 0.001
+    },
+    "epochs": 14,
+    "average_precision": 0.45367613228420023
+   },
+   {
+    "settings": {
+     "hidden": 32,
+     "dropout": 0.4,
+     "decay": 0.03
+    },
+    "epochs": 19,
+    "average_precision": 0.4374683144754402
+   }
+  ]
+ },
+ "network_no_map": {
+  "settings": {
+   "hidden": 32,
+   "dropout": 0.1,
+   "decay": 0.001
+  },
+  "epochs": 19,
+  "average_precision": 0.4678996397878662,
+  "tried": [
+   {
+    "settings": {
+     "hidden": 16,
+     "dropout": 0.1,
+     "decay": 0.001
+    },
+    "epochs": 34,
+    "average_precision": 0.44986034598097735
+   },
+   {
+    "settings": {
+     "hidden": 16,
+     "dropout": 0.4,
+     "decay": 0.03
+    },
+    "epochs": 57,
+    "average_precision": 0.4610056925462092
+   },
+   {
+    "settings": {
+     "hidden": 32,
+     "dropout": 0.1,
+     "decay": 0.001
+    },
+    "epochs": 19,
+    "average_precision": 0.4678996397878662
+   },
+   {
+    "settings": {
+     "hidden": 32,
+     "dropout": 0.4,
+     "decay": 0.03
+    },
+    "epochs": 4,
+    "average_precision": 0.4394056350934489
+   }
+  ]
+ },
+ "fitted_on": [
+  2016,
+  2017,
+  2018,
+  2019,
+  2021,
+  2022,
+  2023,
+  2024
+ ],
+ "chosen_on": 2024,
+ "districts": [
+  "PAK.001.001.001",
+  "PAK.001.001.002",
+  "PAK.001.001.003",
+  "PAK.001.001.004",
+  "PAK.001.001.005",
+  "PAK.001.001.006",
+  "PAK.001.001.007",
+  "PAK.001.002.001",
+  "PAK.001.002.002",
+  "PAK.001.002.003",
+  "PAK.001.003.001",
+  "PAK.001.003.002",
+  "PAK.001.003.003",
+  "PAK.001.003.004",
+  "PAK.001.003.005",
+  "PAK.001.003.006",
+  "PAK.001.004.001",
+  "PAK.001.004.002",
+  "PAK.001.004.003",
+  "PAK.001.004.004",
+  "PAK.001.005.001",
+  "PAK.001.005.002",
+  "PAK.001.005.003",
+  "PAK.001.005.004",
+  "PAK.001.006.001",
+  "PAK.001.006.002",
+  "PAK.001.006.003",
+  "PAK.001.006.004",
+  "PAK.001.006.005",
+  "PAK.001.007.001",
+  "PAK.001.007.002",
+  "PAK.001.007.003",
+  "PAK.001.008.001",
+  "PAK.001.008.002",
+  "PAK.001.008.003",
+  "PAK.001.008.004",
+  "PAK.002.001.001",
+  "PAK.003.001.001",
+  "PAK.003.001.002",
+  "PAK.003.001.003",
+  "PAK.003.002.001",
+  "PAK.003.002.002",
+  "PAK.003.002.003",
+  "PAK.003.002.004",
+  "PAK.003.003.001",
+  "PAK.003.003.002",
+  "PAK.003.003.003",
+  "PAK.003.003.004",
+  "PAK.003.003.005",
+  "PAK.003.003.006",
+  "PAK.003.003.007",
+  "PAK.003.003.008",
+  "PAK.003.004.001",
+  "PAK.003.004.002",
+  "PAK.003.004.003",
+  "PAK.003.004.004",
+  "PAK.003.004.005",
+  "PAK.003.005.001",
+  "PAK.003.005.002",
+  "PAK.003.005.003",
+  "PAK.003.005.004",
+  "PAK.003.005.005",
+  "PAK.003.005.006",
+  "PAK.003.005.007",
+  "PAK.003.005.008",
+  "PAK.003.005.009",
+  "PAK.003.006.001",
+  "PAK.003.006.002",
+  "PAK.003.007.001",
+  "PAK.003.007.002",
+  "PAK.003.007.003",
+  "PAK.003.007.004",
+  "PAK.003.007.005",
+  "PAK.004.001.001",
+  "PAK.004.001.002",
+  "PAK.004.001.003",
+  "PAK.004.002.001",
+  "PAK.004.002.002",
+  "PAK.004.002.003",
+  "PAK.004.002.004",
+  "PAK.004.003.001",
+  "PAK.004.003.002",
+  "PAK.004.003.003",
+  "PAK.004.003.004",
+  "PAK.004.004.001",
+  "PAK.004.004.002",
+  "PAK.004.004.003",
+  "PAK.004.004.004",
+  "PAK.004.004.005",
+  "PAK.004.004.006",
+  "PAK.004.005.001",
+  "PAK.004.005.002",
+  "PAK.004.005.003",
+  "PAK.004.005.004",
+  "PAK.004.006.001",
+  "PAK.004.006.002",
+  "PAK.004.006.003",
+  "PAK.004.006.004",
+  "PAK.004.007.001",
+  "PAK.004.007.002",
+  "PAK.004.007.003",
+  "PAK.004.007.004",
+  "PAK.004.007.005",
+  "PAK.004.008.001",
+  "PAK.004.008.002",
+  "PAK.004.008.003",
+  "PAK.004.009.001",
+  "PAK.004.009.002",
+  "PAK.004.009.003",
+  "PAK.004.009.004",
+  "PAK.005.001.001",
+  "PAK.005.001.002",
+  "PAK.005.001.003",
+  "PAK.005.002.001",
+  "PAK.005.002.002",
+  "PAK.005.002.003",
+  "PAK.005.002.004",
+  "PAK.005.002.005",
+  "PAK.005.002.006",
+  "PAK.005.003.001",
+  "PAK.005.004.001",
+  "PAK.005.004.002",
+  "PAK.005.004.003",
+  "PAK.005.004.004",
+  "PAK.005.004.005",
+  "PAK.005.005.001",
+  "PAK.005.005.002",
+  "PAK.005.005.003",
+  "PAK.005.006.001",
+  "PAK.005.006.002",
+  "PAK.005.006.003",
+  "PAK.005.007.001",
+  "PAK.005.007.002",
+  "PAK.005.007.003",
+  "XJK.002.001.001",
+  "XJK.002.001.002",
+  "XJK.002.001.003",
+  "XJK.002.002.001",
+  "XJK.002.002.002",
+  "XJK.002.002.003",
+  "XJK.002.003.001",
+  "XJK.002.003.002",
+  "XJK.002.003.003",
+  "XJK.002.003.004",
+  "XJK.003.001.001",
+  "XJK.003.001.002",
+  "XJK.003.001.003",
+  "XJK.003.001.004",
+  "XJK.003.001.005",
+  "XJK.003.002.001",
+  "XJK.003.002.002",
+  "XJK.003.002.003",
+  "XJK.003.002.004",
+  "XJK.003.003.001",
+  "XJK.003.003.002",
+  "XJK.003.003.003",
+  "XJK.003.003.004",
+  "XJK.003.003.005"
+ ],
+ "normal_rain": {
+  "PAK.001.001.001": {
+   "rain5_mean": 4.9572,
+   "rain10_mean": 8.766
+  },
+  "PAK.001.001.002": {
+   "rain5_mean": 2.4349,
+   "rain10_mean": 4.4901
+  },
+  "PAK.001.001.003": {
+   "rain5_mean": 5.2997,
+   "rain10_mean": 10.0116
+  },
+  "PAK.001.001.004": {
+   "rain5_mean": 6.624,
+   "rain10_mean": 12.6603
+  },
+  "PAK.001.001.005": {
+   "rain5_mean": 8.0021,
+   "rain10_mean": 15.2775
+  },
+  "PAK.001.001.006": {
+   "rain5_mean": 1.4149,
+   "rain10_mean": 2.3789
+  },
+  "PAK.001.001.007": {
+   "rain5_mean": 3.029,
+   "rain10_mean": 5.7085
+  },
+  "PAK.001.002.001": {
+   "rain5_mean": 2.023,
+   "rain10_mean": 3.4674
+  },
+  "PAK.001.002.002": {
+   "rain5_mean": 1.8768,
+   "rain10_mean": 3.1246
+  },
+  "PAK.001.002.003": {
+   "rain5_mean": 2.6564,
+   "rain10_mean": 4.3364
+  },
+  "PAK.001.003.001": {
+   "rain5_mean": 6.0377,
+   "rain10_mean": 9.6217
+  },
+  "PAK.001.003.002": {
+   "rain5_mean": 5.1867,
+   "rain10_mean": 9.1764
+  },
+  "PAK.001.003.003": {
+   "rain5_mean": 3.9035,
+   "rain10_mean": 7.2217
+  },
+  "PAK.001.003.004": {
+   "rain5_mean": 5.4984,
+   "rain10_mean": 8.9043
+  },
+  "PAK.001.003.005": {
+   "rain5_mean": 5.7892,
+   "rain10_mean": 9.2721
+  },
+  "PAK.001.003.006": {
+   "rain5_mean": 5.971,
+   "rain10_mean": 9.7458
+  },
+  "PAK.001.004.001": {
+   "rain5_mean": 0.8662,
+   "rain10_mean": 1.2102
+  },
+  "PAK.001.004.002": {
+   "rain5_mean": 1.3722,
+   "rain10_mean": 2.1419
+  },
+  "PAK.001.004.003": {
+   "rain5_mean": 1.73,
+   "rain10_mean": 2.8603
+  },
+  "PAK.001.004.004": {
+   "rain5_mean": 0.5571,
+   "rain10_mean": 0.7459
+  },
+  "PAK.001.005.001": {
+   "rain5_mean": 0.2139,
+   "rain10_mean": 0.3036
+  },
+  "PAK.001.005.002": {
+   "rain5_mean": 1.341,
+   "rain10_mean": 2.1018
+  },
+  "PAK.001.005.003": {
+   "rain5_mean": 0.6045,
+   "rain10_mean": 0.8383
+  },
+  "PAK.001.005.004": {
+   "rain5_mean": 1.3382,
+   "rain10_mean": 2.1845
+  },
+  "PAK.001.006.001": {
+   "rain5_mean": 7.5322,
+   "rain10_mean": 12.9415
+  },
+  "PAK.001.006.002": {
+   "rain5_mean": 7.6527,
+   "rain10_mean": 14.6635
+  },
+  "PAK.001.006.003": {
+   "rain5_mean": 8.8066,
+   "rain10_mean": 16.4424
+  },
+  "PAK.001.006.004": {
+   "rain5_mean": 5.8023,
+   "rain10_mean": 10.5656
+  },
+  "PAK.001.006.005": {
+   "rain5_mean": 4.7451,
+   "rain10_mean": 8.8239
+  },
+  "PAK.001.007.001": {
+   "rain5_mean": 2.969,
+   "rain10_mean": 5.6486
+  },
+  "PAK.001.007.002": {
+   "rain5_mean": 6.3432,
+   "rain10_mean": 12.6811
+  },
+  "PAK.001.007.003": {
+   "rain5_mean": 4.1634,
+   "rain10_mean": 8.4526
+  },
+  "PAK.001.008.001": {
+   "rain5_mean": 11.5321,
+   "rain10_mean": 21.9283
+  },
+  "PAK.001.008.002": {
+   "rain5_mean": 5.7487,
+   "rain10_mean": 11.4764
+  },
+  "PAK.001.008.003": {
+   "rain5_mean": 9.3658,
+   "rain10_mean": 18.7195
+  },
+  "PAK.001.008.004": {
+   "rain5_mean": 7.5615,
+   "rain10_mean": 14.7581
+  },
+  "PAK.002.001.001": {
+   "rain5_mean": 35.5329,
+   "rain10_mean": 69.11
+  },
+  "PAK.003.001.001": {
+   "rain5_mean": 10.7875,
+   "rain10_mean": 20.6535
+  },
+  "PAK.003.001.002": {
+   "rain5_mean": 11.4128,
+   "rain10_mean": 22.4277
+  },
+  "PAK.003.001.003": {
+   "rain5_mean": 9.0316,
+   "rain10_mean": 17.4768
+  },
+  "PAK.003.002.001": {
+   "rain5_mean": 8.2434,
+   "rain10_mean": 16.0661
+  },
+  "PAK.003.002.002": {
+   "rain5_mean": 5.3499,
+   "rain10_mean": 10.2192
+  },
+  "PAK.003.002.003": {
+   "rain5_mean": 8.4993,
+   "rain10_mean": 16.0883
+  },
+  "PAK.003.002.004": {
+   "rain5_mean": 8.8269,
+   "rain10_mean": 17.0006
+  },
+  "PAK.003.003.001": {
+   "rain5_mean": 35.372,
+   "rain10_mean": 68.9397
+  },
+  "PAK.003.003.002": {
+   "rain5_mean": 25.7927,
+   "rain10_mean": 49.9595
+  },
+  "PAK.003.003.003": {
+   "rain5_mean": 23.2772,
+   "rain10_mean": 45.1169
+  },
+  "PAK.003.003.004": {
+   "rain5_mean": 12.9365,
+   "rain10_mean": 24.6242
+  },
+  "PAK.003.003.005": {
+   "rain5_mean": 8.8691,
+   "rain10_mean": 16.3624
+  },
+  "PAK.003.003.006": {
+   "rain5_mean": 21.1301,
+   "rain10_mean": 40.7735
+  },
+  "PAK.003.003.007": {
+   "rain5_mean": 24.8121,
+   "rain10_mean": 48.0506
+  },
+  "PAK.003.003.008": {
+   "rain5_mean": 26.5978,
+   "rain10_mean": 50.3469
+  },
+  "PAK.003.004.001": {
+   "rain5_mean": 14.388,
+   "rain10_mean": 28.4916
+  },
+  "PAK.003.004.002": {
+   "rain5_mean": 15.956,
+   "rain10_mean": 31.9324
+  },
+  "PAK.003.004.003": {
+   "rain5_mean": 13.195,
+   "rain10_mean": 26.5876
+  },
+  "PAK.003.004.004": {
+   "rain5_mean": 12.411,
+   "rain10_mean": 24.3148
+  },
+  "PAK.003.004.005": {
+   "rain5_mean": 12.3882,
+   "rain10_mean": 24.3618
+  },
+  "PAK.003.005.001": {
+   "rain5_mean": 12.7564,
+   "rain10_mean": 23.6654
+  },
+  "PAK.003.005.002": {
+   "rain5_mean": 25.7803,
+   "rain10_mean": 48.8086
+  },
+  "PAK.003.005.003": {
+   "rain5_mean": 3.9256,
+   "rain10_mean": 7.0577
+  },
+  "PAK.003.005.004": {
+   "rain5_mean": 6.3658,
+   "rain10_mean": 11.8783
+  },
+  "PAK.003.005.005": {
+   "rain5_mean": 17.8558,
+   "rain10_mean": 33.0215
+  },
+  "PAK.003.005.006": {
+   "rain5_mean": 16.588,
+   "rain10_mean": 31.2973
+  },
+  "PAK.003.005.007": {
+   "rain5_mean": 20.7716,
+   "rain10_mean": 39.5307
+  },
+  "PAK.003.005.008": {
+   "rain5_mean": 13.5314,
+   "rain10_mean": 25.1996
+  },
+  "PAK.003.005.009": {
+   "rain5_mean": 14.5528,
+   "rain10_mean": 26.9327
+  },
+  "PAK.003.006.001": {
+   "rain5_mean": 17.9048,
+   "rain10_mean": 34.3468
+  },
+  "PAK.003.006.002": {
+   "rain5_mean": 19.6449,
+   "rain10_mean": 37.8973
+  },
+  "PAK.003.007.001": {
+   "rain5_mean": 8.8976,
+   "rain10_mean": 17.4157
+  },
+  "PAK.003.007.002": {
+   "rain5_mean": 6.764,
+   "rain10_mean": 13.1565
+  },
+  "PAK.003.007.003": {
+   "rain5_mean": 4.8983,
+   "rain10_mean": 9.4844
+  },
+  "PAK.003.007.004": {
+   "rain5_mean": 12.4759,
+   "rain10_mean": 24.2166
+  },
+  "PAK.003.007.005": {
+   "rain5_mean": 7.6665,
+   "rain10_mean": 15.0008
+  },
+  "PAK.004.001.001": {
+   "rain5_mean": 7.6235,
+   "rain10_mean": 16.1188
+  },
+  "PAK.004.001.002": {
+   "rain5_mean": 8.7104,
+   "rain10_mean": 16.714
+  },
+  "PAK.004.001.003": {
+   "rain5_mean": 7.9923,
+   "rain10_mean": 13.8438
+  },
+  "PAK.004.002.001": {
+   "rain5_mean": 8.3358,
+   "rain10_mean": 15.4288
+  },
+  "PAK.004.002.002": {
+   "rain5_mean": 7.8815,
+   "rain10_mean": 14.9014
+  },
+  "PAK.004.002.003": {
+   "rain5_mean": 7.0227,
+   "rain10_mean": 12.5057
+  },
+  "PAK.004.002.004": {
+   "rain5_mean": 8.8663,
+   "rain10_mean": 15.2557
+  },
+  "PAK.004.003.001": {
+   "rain5_mean": 11.6822,
+   "rain10_mean": 23.4671
+  },
+  "PAK.004.003.002": {
+   "rain5_mean": 11.229,
+   "rain10_mean": 23.0759
+  },
+  "PAK.004.003.003": {
+   "rain5_mean": 9.891,
+   "rain10_mean": 19.6939
+  },
+  "PAK.004.003.004": {
+   "rain5_mean": 8.9472,
+   "rain10_mean": 17.7679
+  },
+  "PAK.004.004.001": {
+   "rain5_mean": 17.5013,
+   "rain10_mean": 34.37
+  },
+  "PAK.004.004.002": {
+   "rain5_mean": 24.1232,
+   "rain10_mean": 46.9544
+  },
+  "PAK.004.004.003": {
+   "rain5_mean": 14.296,
+   "rain10_mean": 28.1862
+  },
+  "PAK.004.004.004": {
+   "rain5_mean": 17.6391,
+   "rain10_mean": 34.4053
+  },
+  "PAK.004.004.005": {
+   "rain5_mean": 30.797,
+   "rain10_mean": 62.2495
+  },
+  "PAK.004.004.006": {
+   "rain5_mean": 27.8233,
+   "rain10_mean": 55.2191
+  },
+  "PAK.004.005.001": {
+   "rain5_mean": 12.6591,
+   "rain10_mean": 27.0781
+  },
+  "PAK.004.005.002": {
+   "rain5_mean": 19.9159,
+   "rain10_mean": 41.2028
+  },
+  "PAK.004.005.003": {
+   "rain5_mean": 13.954,
+   "rain10_mean": 28.8557
+  },
+  "PAK.004.005.004": {
+   "rain5_mean": 18.1473,
+   "rain10_mean": 36.3728
+  },
+  "PAK.004.006.001": {
+   "rain5_mean": 7.2109,
+   "rain10_mean": 13.7767
+  },
+  "PAK.004.006.002": {
+   "rain5_mean": 6.8201,
+   "rain10_mean": 12.8296
+  },
+  "PAK.004.006.003": {
+   "rain5_mean": 6.2356,
+   "rain10_mean": 11.0923
+  },
+  "PAK.004.006.004": {
+   "rain5_mean": 6.7123,
+   "rain10_mean": 13.3738
+  },
+  "PAK.004.007.001": {
+   "rain5_mean": 17.0505,
+   "rain10_mean": 33.3364
+  },
+  "PAK.004.007.002": {
+   "rain5_mean": 17.1135,
+   "rain10_mean": 33.7853
+  },
+  "PAK.004.007.003": {
+   "rain5_mean": 21.2586,
+   "rain10_mean": 41.4659
+  },
+  "PAK.004.007.004": {
+   "rain5_mean": 26.9681,
+   "rain10_mean": 52.6119
+  },
+  "PAK.004.007.005": {
+   "rain5_mean": 41.2449,
+   "rain10_mean": 81.2064
+  },
+  "PAK.004.008.001": {
+   "rain5_mean": 10.1012,
+   "rain10_mean": 21.2007
+  },
+  "PAK.004.008.002": {
+   "rain5_mean": 8.9475,
+   "rain10_mean": 18.5324
+  },
+  "PAK.004.008.003": {
+   "rain5_mean": 9.3756,
+   "rain10_mean": 19.0048
+  },
+  "PAK.004.009.001": {
+   "rain5_mean": 10.3596,
+   "rain10_mean": 20.0002
+  },
+  "PAK.004.009.002": {
+   "rain5_mean": 12.8463,
+   "rain10_mean": 24.912
+  },
+  "PAK.004.009.003": {
+   "rain5_mean": 14.4119,
+   "rain10_mean": 28.1986
+  },
+  "PAK.004.009.004": {
+   "rain5_mean": 13.1314,
+   "rain10_mean": 25.8174
+  },
+  "PAK.005.001.001": {
+   "rain5_mean": 13.8136,
+   "rain10_mean": 23.7854
+  },
+  "PAK.005.001.002": {
+   "rain5_mean": 15.8972,
+   "rain10_mean": 27.7325
+  },
+  "PAK.005.001.003": {
+   "rain5_mean": 11.3584,
+   "rain10_mean": 20.3234
+  },
+  "PAK.005.002.001": {
+   "rain5_mean": 7.412,
+   "rain10_mean": 13.2258
+  },
+  "PAK.005.002.002": {
+   "rain5_mean": 10.8756,
+   "rain10_mean": 18.8137
+  },
+  "PAK.005.002.003": {
+   "rain5_mean": 9.0051,
+   "rain10_mean": 16.536
+  },
+  "PAK.005.002.004": {
+   "rain5_mean": 9.4498,
+   "rain10_mean": 17.0553
+  },
+  "PAK.005.002.005": {
+   "rain5_mean": 11.6463,
+   "rain10_mean": 20.2295
+  },
+  "PAK.005.002.006": {
+   "rain5_mean": 11.9454,
+   "rain10_mean": 20.3781
+  },
+  "PAK.005.003.001": {
+   "rain5_mean": 9.5332,
+   "rain10_mean": 17.7915
+  },
+  "PAK.005.004.001": {
+   "rain5_mean": 6.2864,
+   "rain10_mean": 10.01
+  },
+  "PAK.005.004.002": {
+   "rain5_mean": 5.9088,
+   "rain10_mean": 9.7195
+  },
+  "PAK.005.004.003": {
+   "rain5_mean": 6.2419,
+   "rain10_mean": 10.0059
+  },
+  "PAK.005.004.004": {
+   "rain5_mean": 6.9039,
+   "rain10_mean": 11.2877
+  },
+  "PAK.005.004.005": {
+   "rain5_mean": 6.7784,
+   "rain10_mean": 10.5207
+  },
+  "PAK.005.005.001": {
+   "rain5_mean": 13.7492,
+   "rain10_mean": 23.9771
+  },
+  "PAK.005.005.002": {
+   "rain5_mean": 17.2302,
+   "rain10_mean": 30.4918
+  },
+  "PAK.005.005.003": {
+   "rain5_mean": 14.5829,
+   "rain10_mean": 25.1589
+  },
+  "PAK.005.006.001": {
+   "rain5_mean": 8.2749,
+   "rain10_mean": 14.4829
+  },
+  "PAK.005.006.002": {
+   "rain5_mean": 13.2309,
+   "rain10_mean": 23.3514
+  },
+  "PAK.005.006.003": {
+   "rain5_mean": 9.3918,
+   "rain10_mean": 16.7899
+  },
+  "PAK.005.007.001": {
+   "rain5_mean": 7.9494,
+   "rain10_mean": 13.3175
+  },
+  "PAK.005.007.002": {
+   "rain5_mean": 10.1072,
+   "rain10_mean": 17.7693
+  },
+  "PAK.005.007.003": {
+   "rain5_mean": 8.5422,
+   "rain10_mean": 13.7785
+  },
+  "XJK.002.001.001": {
+   "rain5_mean": 30.1329,
+   "rain10_mean": 59.7716
+  },
+  "XJK.002.001.002": {
+   "rain5_mean": 34.069,
+   "rain10_mean": 68.0538
+  },
+  "XJK.002.001.003": {
+   "rain5_mean": 26.6244,
+   "rain10_mean": 53.1239
+  },
+  "XJK.002.002.001": {
+   "rain5_mean": 21.839,
+   "rain10_mean": 43.2924
+  },
+  "XJK.002.002.002": {
+   "rain5_mean": 31.8656,
+   "rain10_mean": 62.272
+  },
+  "XJK.002.002.003": {
+   "rain5_mean": 15.4897,
+   "rain10_mean": 30.4199
+  },
+  "XJK.002.003.001": {
+   "rain5_mean": 26.518,
+   "rain10_mean": 53.0534
+  },
+  "XJK.002.003.002": {
+   "rain5_mean": 19.523,
+   "rain10_mean": 38.9007
+  },
+  "XJK.002.003.003": {
+   "rain5_mean": 30.2236,
+   "rain10_mean": 60.3045
+  },
+  "XJK.002.003.004": {
+   "rain5_mean": 34.787,
+   "rain10_mean": 69.1668
+  },
+  "XJK.003.001.001": {
+   "rain5_mean": 2.9742,
+   "rain10_mean": 5.7357
+  },
+  "XJK.003.001.002": {
+   "rain5_mean": 5.9618,
+   "rain10_mean": 11.1659
+  },
+  "XJK.003.001.003": {
+   "rain5_mean": 6.733,
+   "rain10_mean": 12.9389
+  },
+  "XJK.003.001.004": {
+   "rain5_mean": 5.237,
+   "rain10_mean": 10.3909
+  },
+  "XJK.003.001.005": {
+   "rain5_mean": 5.8665,
+   "rain10_mean": 11.359
+  },
+  "XJK.003.002.001": {
+   "rain5_mean": 9.4109,
+   "rain10_mean": 18.1459
+  },
+  "XJK.003.002.002": {
+   "rain5_mean": 7.5434,
+   "rain10_mean": 14.0747
+  },
+  "XJK.003.002.003": {
+   "rain5_mean": 5.3251,
+   "rain10_mean": 9.4969
+  },
+  "XJK.003.002.004": {
+   "rain5_mean": 6.9233,
+   "rain10_mean": 12.5358
+  },
+  "XJK.003.003.001": {
+   "rain5_mean": 5.3367,
+   "rain10_mean": 10.1486
+  },
+  "XJK.003.003.002": {
+   "rain5_mean": 5.5779,
+   "rain10_mean": 10.5371
+  },
+  "XJK.003.003.003": {
+   "rain5_mean": 5.294,
+   "rain10_mean": 10.8113
+  },
+  "XJK.003.003.004": {
+   "rain5_mean": 5.8271,
+   "rain10_mean": 11.2605
+  },
+  "XJK.003.003.005": {
+   "rain5_mean": 4.1935,
+   "rain10_mean": 7.8059
+  }
+ }
+}
