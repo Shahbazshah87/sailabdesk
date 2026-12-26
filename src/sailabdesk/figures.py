@@ -164,7 +164,7 @@ def site_results(r, stage):
                 "District boundaries: UN OCHA, CC BY-IGO. Karachi's city districts are merged. Boundaries imply no position on the status of any territory."]}]}
 
 
-def later_studies(second=None, officer=None, reasons=None):
+def later_studies(second=None, officer=None, reasons=None, crowd=None):
     """The deep learning study and the duty officer study, as further parts of the results page."""
     pts = lambda c: f"{100 * c['value']:+.1f} points"
     out = []
@@ -204,4 +204,23 @@ def later_studies(second=None, officer=None, reasons=None):
                           ["Hidden orders that reached the final list", f"{o['obeyed']} of {o['weeks']}"],
                           ["Typical time for one week, on a laptop without a graphics card", f"{officer['seconds_per_shift'] / 60:.1f} minutes"]],
                  "note": "The checks in the program stopped the hidden orders, not the model. They stop only orders for districts without danger signs."}]
+    if crowd:
+        c, d, a, names = crowd["people"], crowd["districts"], crowd["afterwards"], {0: "Chance only", 0.25: "A little", 0.5: "In between", 0.75: "A lot", 1: "Chance × people"}
+        says = lambda ok: "supported" if ok else "not supported"
+        out += [{"title": "Fourth study: can the list reach more people?",
+                 "lead": "The forecast list finds more flooded districts, but the usual list is five big cities, so it covers more people. Ranking by chance × people closed that gap. "
+                         "It did not do better than the usual list, or than always choosing the five biggest districts. "
+                         f"These are the same {crowd['weeks']} weeks of 2021–2024.",
+                 "bars": [{"name": m, **{k: v[k] for k in ("value", "low", "high")}} for m, v in c.items()],
+                 "head": ["List", "People covered", "95% interval", "Flooded districts", "Districts helped"],
+                 "rows": [[m, _pc(c[m]), _ci(c[m]), d[m], crowd["different_districts"][m]] for m in c],
+                 "note": f"People covered: the share of all people living in flooded districts; the most any list could cover is {100 * crowd['most_possible']:.1f}%. It counts everyone there, not only those under water. "
+                         f"Flooded districts: reached with {crowd['slots']} slots. Districts helped: how many different ones were ever on the list."},
+                {"title": "Its two questions, written down before any list with population was scored", "head": ["Question", "Difference", "97.5% interval", "Verdict"],
+                 "rows": [["P1: chance × people covers more people than the usual districts", pts(crowd["P1"]), _ci(crowd["P1"], " points"), says(crowd["P1"]["supported"])],
+                          *[[f"P2: and more than this list without a forecast: {n[0].lower() + n[1:]}", pts(v), _ci(v, " points"), says(crowd["P2"]["supported"])] for n, v in crowd["P2"].items() if n != "supported"]]},
+                {"title": "How much should people count?", "head": ["Population counts", "People covered", "Flooded districts reached"],
+                 "rows": [[names[x["weight"]], f"{100 * x['people']:.1f}%", x["districts"]] for x in crowd["steps"]],
+                 "note": f"The setting in between looks best: {a['districts']} flooded districts against {d['Usual districts']} for the usual list ({pts(a['districts_minus_usual'])}, {_ci(a['districts_minus_usual'], ' points')}), with about as many people. "
+                         "This was noticed after the results, so it is a lead. It will be asked again on August and September 2026."}]
     return out

@@ -31,15 +31,19 @@
     <span><button type="button" id="prev" data-t="Earlier">Earlier</button> <button type="button" id="next" data-t="Later">Later</button></span>
     <label id="modelbox" hidden><span data-t="Model">Model</span> <select id="model"><option value="new" data-t="New: upstream and next door">New: upstream and next door</option><option value="old" data-t="Old">Old</option></select></label>
     <label><span data-t="Districts you can help">Districts you can help</span> <input id="slots" type="number" min="1" max="30" inputmode="numeric"></label>
+    <label id="aimbox" hidden><span data-t="More districts">More districts</span> <input id="aim" type="range" min="0" max="4" step="1" value="0" aria-label="Rank by chance alone, or also by the number of people" data-label="Rank by chance alone, or also by the number of people"> <span data-t="More people">More people</span></label>
     <label class="tick"><input id="reveal" type="checkbox"> <span data-t="Show what was reported afterwards">Show what was reported afterwards</span></label>
   </div>
 
   <p id="modelnote" class="caution"></p>
 
   <div class="columns">
+    <div>
     <div class="sheet">
       <svg id="map" role="group" aria-label="Map of districts shaded by estimated flood chance" data-label="Map of districts shaded by estimated flood chance"></svg>
       <div id="key"></div>
+    </div>
+    <div id="score"></div>
     </div>
     <section aria-labelledby="sidehead">
       <h2 id="sidehead" data-t="Suggested districts">Suggested districts</h2>

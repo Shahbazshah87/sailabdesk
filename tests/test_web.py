@@ -15,6 +15,8 @@ class FakeModel:
     def __call__(self, p, year):
         return (p.rain5_mean / 100).to_numpy()
 
+    raw = __call__
+
 
 @pytest.fixture
 def client(tmp_path):
@@ -77,8 +79,8 @@ def test_new_model_sits_beside_the_old_one_only_where_it_was_scored(tmp_path):
     row = lambda i, p, n: {"id": i, "p": p, "usual": i == "A", "reports": n, "why": []}
     for x in weeks:
         (site / f"week-{x['week']}.json").write_text(json.dumps([row("A", 0.3, 0), row("B", 0.2, 2)]))
-    panel = pd.DataFrame({"week": w, "district": ["B", "A"], "rain5_mean": [30.0, 10.0], "river_log_flow": np.log1p([5.0, 5.0]), "planned": 2})
-    old = {"panel": pd.DataFrame({"week": w, "district": ["A", "B"], "rain5_mean": [3.0, 2.0], "river_log_flow": 0.0}), "predict": FakeModel()}
+    panel = pd.DataFrame({"week": w, "district": ["B", "A"], "rain5_mean": [30.0, 10.0], "river_log_flow": np.log1p([5.0, 5.0]), "planned": 2, "population": [1.0, 100.0]})
+    old = {"panel": pd.DataFrame({"week": w, "district": ["A", "B"], "rain5_mean": [3.0, 2.0], "river_log_flow": 0.0, "population": [100.0, 1.0]}), "predict": FakeModel()}
     (site / "whatif.pkl").write_bytes(pickle.dumps(old))
     cfg = {"data_dir": tmp_path, "seed": 1, "budget": {"primary": 1}}
     assert not publish.add_new_model(cfg)                    # nothing stored yet, so the website stays as it was
@@ -94,6 +96,11 @@ def test_new_model_sits_beside_the_old_one_only_where_it_was_scored(tmp_path):
     assert s["weeks"][0]["planned_new"] == 2 and "planned_new" not in s["weeks"][1]
     ask = lambda model, week="2024-07-01": c.post("/api/whatif", json={"week": week, "district": "B", "model": model})
     assert ask("new").json()["before"] == {"p": 0.3, "rank": 1} and ask("old").json()["before"] == {"p": 0.02, "rank": 2}
+    # by people: A has 100 people and a score of 0.1, B has 1 and 0.3. Only B flooded, so the list by people reaches nobody.
+    assert s["new"]["reached"]["new"][0] == {"districts": 1, "people": 1.0} and s["new"]["reached"]["new"][-1] == {"districts": 0, "people": 0.0}
+    assert s["new"]["people"] == {"A": 100, "B": 1} and b["new"]["raw"] == 0.3
+    r = c.post("/api/whatif", json={"week": "2024-07-01", "district": "B", "model": "new", "people": 1}).json()
+    assert r["before"] == {"p": 0.3, "rank": 2}                # the chance stays, the rank follows the slider
     assert ask("new", "2025-07-07").status_code == 404 and WhatIf(week=w.date(), district="B").model == "old"
 
 

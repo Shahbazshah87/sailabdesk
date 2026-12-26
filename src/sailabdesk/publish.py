@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import shapely
 
-from . import evaluate as ev, features, ingest, labels
+from . import evaluate as ev, features, ingest, labels, people
 
 PLAIN = {
     "hist_rate": "Flooded often in past years", "hist_rate_month": "Often floods in this month",
@@ -37,6 +37,10 @@ class YearlyModel:
     def __call__(self, p, year):
         m, cal = self.models[year]
         return cal.predict(m.predict(p))
+
+    def raw(self, p, year):
+        """The score before it is adjusted to a chance; this is what is multiplied by people."""
+        return self.models[year][0].predict(p)
 
 
 RIVERS = {"Indus", "Jhelum", "Chenab", "Ravi", "Sutlej"}
@@ -192,22 +196,36 @@ def add_new_model(cfg):
     with f.open("rb") as fh:                          # written by our own pipeline
         d = pickle.load(fh)
     p, k, seed = d["panel"], cfg["budget"]["primary"], cfg["seed"]
+    with (out / "whatif.pkl").open("rb") as fh:
+        before = pickle.load(fh)
     site = json.loads((out / "site.json").read_text(encoding="utf-8"))
     at, lists = {w["week"]: w for w in site["weeks"]}, []
     for week, q in p.groupby("week"):
         name = f"{week:%Y-%m-%d}"
-        file, score = out / f"week-{name}.json", dict(zip(q.district, zip(d["predict"](q, week.year), q.index)))
+        file, score = out / f"week-{name}.json", dict(zip(q.district, zip(d["predict"](q, week.year), d["predict"].raw(q, week.year), q.index)))
+        b = before["panel"][before["panel"].week == week]
+        raw = dict(zip(b.district, before["predict"].raw(b, week.year)))
+        count = dict(zip(q.district, q.population))
         rows = json.loads(file.read_text(encoding="utf-8"))
         for r in rows:
-            s, i = score[r["id"]]
-            r["new"] = {"p": _num(s, 4), "why": reasons(d["why"].loc[i])}
-            lists.append({"week": week, "flooded": int(r["reports"] > 0), "old": r["p"], "new": r["new"]["p"], "usual": float(r["usual"])})
+            s, z, i = score[r["id"]]
+            r["raw"] = _num(raw[r["id"]], 6)
+            r["new"] = {"p": _num(s, 4), "raw": _num(z, 6), "why": reasons(d["why"].loc[i])}
+            lists.append({"week": week, "id": r["id"], "flooded": int(r["reports"] > 0), "people": count[r["id"]], "old": r["p"], "new": r["new"]["p"],
+                          "old_raw": r["raw"], "new_raw": r["new"]["raw"], "usual": float(r["usual"])})
         file.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
         at[name]["planned_new"] = int(q.planned.iloc[0])
     t = pd.DataFrame(lists)
     hits = {n: ev.weekly_hits(t.flooded, ev.top_k(t[n], t.week, k, seed), t.week) for n in ("new", "old", "usual")}
+
+    def reached(score):                               # the same order as in the browser: best first, then by id
+        top = t.assign(s=score).sort_values(["week", "s", "id"], ascending=[True, False, True]).groupby("week").head(k)
+        top = top[top.flooded == 1]
+        return {"districts": len(top), "people": _num(top.people.sum() / (t.people * t.flooded).sum(), 4)}
+    steps = {n: [reached(t[n] if w == 0 else people.ranking(t[f"{n}_raw"], t.people, w)) for w in people.STEPS] for n in ("new", "old")}
     site["new"] = {"years": sorted({w.year for w in p.week}), "slots": k * t.week.nunique(), "hits": {n: int(h.hit.sum()) for n, h in hits.items()},
-                   "change": ev.bootstrap(hits["new"], hits["old"], seed=seed), "upstream": d["upstream"]}
+                   "change": ev.bootstrap(hits["new"], hits["old"], seed=seed), "upstream": d["upstream"],
+                   "weights": people.STEPS, "reached": steps | {"usual": reached(t.usual)}, "people": {i: int(n) for i, n in t.drop_duplicates("id").set_index("id").people.items()}}
     (out / "site.json").write_text(json.dumps(site, ensure_ascii=False), encoding="utf-8")
     with (out / "whatif_new.pkl").open("wb") as fh:
         pickle.dump({"panel": p, "predict": d["predict"]}, fh)

@@ -47,11 +47,16 @@ const span = (iso, o = {}) => { const [f, a] = date(iso, 1, { day: "numeric", mo
 const colour = (p) => `var(${LEVELS.find((l) => p < l[0])[1]})`;
 const slots = () => Math.min(30, Math.max(1, Math.round(+$("#slots").value) || site.slots));
 const order = (chance) => [...rows].sort((a, b) => chance(b) - chance(a) || (a.id < b.id ? -1 : 1));
-const ranked = () => order((x) => x.p);
 // The new model covers only the years of the second study; the test years keep the old one.
 let wanted = "new";
 const both = () => !!(site.new && rows[0]?.new);
 const model = () => (both() ? wanted : "old");
+// How much the number of people counts: the score is multiplied by population to this power.
+let aim = 0;
+const weight = () => (both() ? site.new.weights[aim] : 0);
+const by = (which, w = weight()) => (x) => (w ? x[which].raw * site.new.people[x.id] ** w : x[which].p);
+const ranked = () => order(by(model()));
+const crowd = (id) => { const n = site.new.people[id]; return n >= 1e6 ? T("{n} million people", { n: num(n / 1e6) }) : T("{n} thousand people", { n: num(Math.round(n / 1e3)) }); };
 const planned = (w) => (model() === "new" ? w.planned_new : w.planned);
 
 function tip(e, ...lines) {
@@ -92,7 +97,7 @@ async function loadWeek() {
   if (mine !== loadNo) return;                       // a newer choice was made meanwhile
   if (!r.ok) { $("#summary").textContent = T("This week could not be loaded. Restart the website and try again."); return; }
   rows = await r.json();
-  rows.forEach((x) => { x.province = provinces[x.id]; x.old = { p: x.p, why: x.why }; });
+  rows.forEach((x) => { x.province = provinces[x.id]; x.old = { p: x.p, raw: x.raw, why: x.why }; });
   byId = Object.fromEntries(rows.map((x) => [x.id, x]));
   $("#prev").disabled = weekBox.selectedIndex === 0;
   $("#next").disabled = weekBox.selectedIndex === weekBox.options.length - 1;
@@ -100,25 +105,35 @@ async function loadWeek() {
 }
 
 function modelNote() {
-  const n = site.new, h = n && n.hits;
-  $("#modelbox").hidden = !n;
+  const n = site.new;
+  $("#modelbox").hidden = $("#aimbox").hidden = !n;
   if (!n) return;
-  $("#model").value = model(); $("#model").disabled = !both();
+  $("#model").value = model(); $("#model").disabled = $("#aim").disabled = !both(); $("#aim").value = both() ? aim : 0;
   $("#modelnote").replaceChildren(...(both()
-    ? [T("The new model also reads the rain and river forecasts of districts upstream and next door. In 2023 and 2024 its lists reached a flooded district {a} times out of {s}, the old model's {b} times and the usual districts {c} times. The gain is small and not yet proven.", { a: h.new, b: h.old, c: h.usual, s: n.slots })]
-    : [T("2025 and 2026 were the test years. They were used once, with the old model, so the new model is not shown for them."), " ", el("button", { type: "button", class: "link", onclick: () => { yearBox.value = Math.max(...n.years); yearBox.dispatchEvent(new Event("change")); } }, T("See the new model in {y}", { y: Math.max(...n.years) }))]));
+    ? [T("The new model also reads the rain and river forecasts of districts upstream and next door. The slider sets how much the number of people counts. What each choice gains is shown under the map. It is promising, not proven.")]
+    : [T("2025 and 2026 were the test years. They were used once, with the old model, so the new model and the slider are switched off for them."), " ", el("button", { type: "button", class: "link", onclick: () => { yearBox.value = Math.max(...n.years); yearBox.dispatchEvent(new Event("change")); } }, T("See the new model in {y}", { y: Math.max(...n.years) }))]));
 }
 // Which districts the choice of model changes, for the same number of places.
 function changed(top, k) {
   if (!both()) return "";
-  const other = model() === "new" ? "old" : "new", there = order((x) => x[other].p).slice(0, k), list = (a, b) => a.filter((x) => !b.includes(x)).map((x) => names[x.id]).join(lang === "ur" ? "، " : ", ");
+  const other = weight() ? "chance" : model() === "new" ? "old" : "new", there = order(weight() ? by(model(), 0) : by(other)).slice(0, k), list = (a, b) => a.filter((x) => !b.includes(x)).map((x) => names[x.id]).join(lang === "ur" ? "، " : ", ");
   const added = list(top, there);
+  if (other === "chance") return !added ? T("Ranking by chance alone gives the same districts.") : T("Compared with ranking by chance alone, this list adds {a} and leaves out {b}.", { a: added, b: list(there, top) });
   return !added ? T("Both models choose the same districts.") : T(other === "old" ? "Compared with the old model, this list adds {a} and leaves out {b}." : "Compared with the new model, this list adds {a} and leaves out {b}.", { a: added, b: list(there, top) });
+}
+
+// Totals of both years for the chosen setting, always for the study's five slots.
+function score() {
+  const n = site.new, r = both() && n.reached, m = model(), other = m === "new" ? "old" : "new", line = (name, x) => el("tr", {}, el("td", {}, name), el("td", { class: "n" }, num(x.districts)), el("td", { class: "n" }, pct(x.people)));
+  $("#score").replaceChildren(...(r ? [el("h3", {}, T("2023 and 2024 together, {k} districts a week", { k: site.slots })), el("table", {},
+    el("thead", {}, el("tr", {}, el("th", {}, T("List")), el("th", { class: "n" }, T("Flooded districts reached, of {s}", { s: n.slots })), el("th", { class: "n" }, T("People in flooded districts covered")))),
+    el("tbody", {}, line(T(m === "new" ? "This setting, new model" : "This setting, old model"), r[m][aim]), line(T(other === "new" ? "This setting, new model" : "This setting, old model"), r[other][aim]), line(T("Usual districts"), r.usual)))] : []));
 }
 
 function draw() {
   rows.forEach((x) => { const m = x[model()]; x.p = m.p; x.why = m.why; });
   modelNote();
+  score();
   const k = slots(), top = ranked().slice(0, k), show = $("#reveal").checked, week = weekBox.value;
   $("#title").textContent = T("Where to send help, {d}", { d: span(week, { year: "numeric" }) });
   $("#issued").textContent = T("Uses only forecasts issued by Monday {d}.", { d: nice(week) });
@@ -214,7 +229,7 @@ function summary(top, k, show) {
   $("#summary").textContent = !show ? T("Decide first, then tick the box to see what was reported.")
     : !flooded.length ? T("No floods were reported that week.")
       : T("News reported floods in {f} districts. This list reached {h} of {k}.", { f: flooded.length, h: hits(top), k })
-        + (both() ? " " + T(model() === "new" ? "The old model would have reached {o}." : "The new model would have reached {o}.", { o: hits(order((x) => x[model() === "new" ? "old" : "new"].p).slice(0, k)) }) : "")
+        + (both() ? " " + T(model() === "new" ? "The old model would have reached {o}." : "The new model would have reached {o}.", { o: hits(order(by(model() === "new" ? "old" : "new")).slice(0, k)) }) : "")
         + (k === site.slots ? " " + T("The usual {k} would have reached {u}.", { k, u: hits(rows.filter((x) => x.usual)) }) : "");
 }
 
@@ -239,7 +254,7 @@ function item(x, i, show) {
   const mark = (a) => { yes.setAttribute("aria-pressed", a === "accept"); swap.setAttribute("aria-pressed", a === "override"); };
   const row = el("tr", { onpointerenter: () => outline(x.id), onpointerleave: () => outline(chosen) },
     el("td", { class: "n" }, String(i + 1)),
-    el("td", {}, el("button", { class: "link", type: "button", onclick: () => district(x.id, true) }, names[x.id]), el("small", {}, T((x.why.find((w) => w[1] > 0) || ["No single strong reason"])[0]))),
+    el("td", {}, el("button", { class: "link", type: "button", onclick: () => district(x.id, true) }, names[x.id]), el("small", {}, T((x.why.find((w) => w[1] > 0) || ["No single strong reason"])[0])), weight() ? el("small", {}, crowd(x.id)) : null),
     el("td", { class: "n" }, pct(x.p)), show ? el("td", { class: x.reports ? "yes" : "" }, T(x.reports ? "Yes" : "No")) : null,
     el("td", { class: "do" }, yes, " ", swap));
   const more = el("tr", { class: "more", hidden: true }, el("td"), el("td", { colspan: show ? 4 : 3 }, form, msg));
@@ -308,6 +323,7 @@ function district(id, jump) {
       el("div", {}, el("h3", {}, T("What the forecast sees")), el("table", {}, el("tbody", {}, ...[
         [T("Rain forecast, 5 days"), mm(x.rain5)], [T("5-day rain against normal"), x.rain5x == null ? T("no data") : T("{v} times", { v: num(x.rain5x) })], [T("Rain forecast, 10 days"), mm(x.rain10)],
         [T("Flooded weeks per year, so far"), num(x.past)], [T("Flood reported last week"), T(x.last ? "Yes" : "No")],
+        ...(site.new ? [[T("People living here"), crowd(id)]] : []),
         ...(model() === "new" ? [[T("Rivers flow in from"), (site.new.upstream[id] || []).map((i) => names[i]).join(lang === "ur" ? "، " : ", ") || T("no other district")]] : []),
       ].map(([a, b]) => el("tr", {}, el("td", {}, a), el("td", { class: "n" }, b)))))),
       el("div", {}, el("h3", {}, T("What moved this score")), el("table", {}, el("tbody", {}, ...x.why.map(([t, v]) => el("tr", {}, el("td", {}, T(t)),
@@ -358,7 +374,7 @@ function whatif(id) {
     timer = setTimeout(async () => {
       const mine = ++no;
       try {
-        const r = await fetch("api/whatif", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ week: $("#week").value, district: id, rain: +rain.value, river: +riv.value, model: model() }) });
+        const r = await fetch("api/whatif", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ week: $("#week").value, district: id, rain: +rain.value, river: +riv.value, model: model(), people: weight() }) });
         if (mine !== no) return;
         if (!r.ok) throw 0;
         const a = await r.json();
@@ -549,6 +565,7 @@ document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click
   weekBox.addEventListener("change", loadWeek);
   $("#slots").addEventListener("change", () => { $("#slots").value = slots(); draw(); });
   $("#reveal").addEventListener("change", draw);
+  $("#aim").addEventListener("input", () => { aim = +$("#aim").value; draw(); });
   $("#model").addEventListener("change", () => { wanted = $("#model").value; draw(); });
   $("#find").addEventListener("input", table);
   const step = (n) => { weekBox.selectedIndex += n; loadWeek(); };

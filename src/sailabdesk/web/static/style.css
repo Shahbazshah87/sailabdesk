@@ -43,6 +43,10 @@ footer { margin-top: 44px; padding-top: 10px; border-top: 1px solid var(--rule);
 .controls select, .controls input[type=number], #find { margin-inline-start: 6px; }
 #csv { margin-top: 14px; }
 #modelnote { margin-bottom: 18px; }
+#aimbox { display: flex; align-items: center; gap: 8px; }
+#aim { width: 120px; margin: 0; }
+#score h3 { margin-top: 16px; }
+#score tr:first-child td { font-weight: 600; }
 #changed:empty, #modelnote:empty { display: none; }
 select:disabled { color: #767676; border-color: var(--rule); }
 .tick { display: flex; align-items: center; gap: 7px; }

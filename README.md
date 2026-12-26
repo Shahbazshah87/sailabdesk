@@ -4,7 +4,7 @@
 
 *Sailab* is Urdu for flood. Pakistan has 158 districts in this study. In the worst weeks of 2024 and 2025, news reported floods in 60 to 90 of them. Boats, tents and staff can reach only a few in advance. SailabDesk ranks districts each Monday from river forecasts, rain forecasts and past flood reports, and lets an officer accept or override each suggestion with a reason.
 
-It has four parts: a data pipeline that runs on an ordinary laptop, a pre-registered study of whether the ranking beats simply choosing the usual districts, two further studies (a graph neural network, and a small language model that reviews the list), and a website that replays past weeks.
+It has four parts: a data pipeline that runs on an ordinary laptop, a pre-registered study of whether the ranking beats simply choosing the usual districts, three further studies (a graph neural network, a small language model that reviews the list, and a list that counts people), and a website that replays past weeks.
 
 ![The weekly desk: a map of flood chance by district, the five suggested districts and the season week by week](figures/website.png)
 
@@ -27,6 +27,8 @@ So neither list is simply better. The choice depends on whether the aim is to re
 **Then: does deep learning do better?** A graph neural network read the day-by-day river forecasts and passed information along a map of which district drains into which. It did not beat LightGBM: −0.4 points (98.3% interval −1.6 to 0.8). The best method in that study was LightGBM once it was told about upstream rivers, but that needs a fresh test. See [the second study](#second-study-a-flood-network).
 
 **And: can a language model agent improve the list?** Not this one. A small open model, running on the laptop, reviewed the list in 69 past weeks. Its version reached 147 flooded districts, against 151 for the list it was given. It tried to follow a false order hidden in the data in 8 of 23 weeks, and the checks in the code stopped it every time. See [the third study](#third-study-a-duty-officer-agent).
+
+**Can the list reach more people?** Ranking by chance × people closed the gap to the usual list but did not beat it. A setting in between looks best: 147 flooded districts instead of 124, with about as many people. That was noticed afterwards and needs a fresh test. See [the fourth study](#fourth-study-more-districts-or-more-people).
 
 <!-- results:start -->
 ## Results for 2025–2026 (test years)
@@ -175,6 +177,28 @@ uv run python scripts/officer_study.py report
 
 It uses the results of the second study's `baselines` step. SHA-256 of the model file: `aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223`.
 
+## Fourth study: more districts or more people?
+
+The rules were written before any list with population was scored: [docs/people_study.md](docs/people_study.md). It uses the saved scores of the second study for the same 69 weeks of 2021–2024, and fits nothing.
+
+| List, five slots a week | People in flooded districts covered | 95% interval | Flooded districts reached, of 345 |
+|---|---|---|---|
+| Usual districts | 33.7% | 28.9 to 39.4 | 124 |
+| Five biggest districts | 34.8% | 30.3 to 40.0 | 106 |
+| Forecast, by chance | 23.5% | 20.1 to 27.5 | 151 |
+| **Forecast, in between: chance × √people** | **34.6%** | 30.1 to 39.8 | **147** |
+| Forecast, by chance × people | 34.5% | 30.2 to 39.5 | 127 |
+
+- **The two questions asked in advance were not supported.** Chance × people was not shown to cover more people than the usual list (+0.8 points, 97.5% interval −1.6 to 3.1), nor more than the five biggest districts (−0.3 points, −2.7 to 2.1).
+- **The setting in between is a lead.** It reached 23 more flooded districts than the usual list (+1.5 points of coverage, 95% interval 0.4 to 2.6) with about the same people. It was picked out after seeing five settings, and in 2021 it did slightly worse than the usual list.
+- **With this setting, the new model is no better than the old one.** In 2023 and 2024 both reached 83 flooded districts of 175.
+
+On the Weekly desk, a slider from "more districts" to "more people" shows this trade for 2023 and 2024. Which end is right is a question for the people who decide, not for the model.
+
+```
+uv run python scripts/people_study.py                  # seconds; needs the second study's baselines
+```
+
 ## Run it
 
 You need [uv](https://docs.astral.sh/uv/). The first run downloads about 2.6 GB and keeps under 1 GB.
@@ -254,7 +278,7 @@ What was already known about 2025 and 2026 at that point, from checking that the
 - **Rivers:** the six largest forecast points in each district. Flood levels below 5 m³/s are treated as 5, so a trickle in a dry stream does not look like a record flood.
 - **Rain:** every fourth row of the grid (0.2°), close to the forecast's own detail.
 - **The simple baseline gets its better version**, chosen on 2023 like everything else.
-- **Population is used only for scoring**, never as a model input.
+- **Population is never a model input.** The first three studies use it only for scoring. The fourth also ranks by it.
 - **The timing rule was checked on 2023 and 2024** in six versions (weekly caps of 15, 20 or 30; "normal" from all seasons or the last three). The caps never mattered, so the simplest version was kept: no cap, all seasons.
 - **The logistic search was widened once** after 2023 picked the strongest setting on offer. It picked the strongest again, and the search stopped there.
 - **K = 20 was added** after counting floods per week and before fitting any model.
@@ -291,7 +315,7 @@ The website includes two fonts, Libre Franklin and Noto Nastaliq Urdu, under the
 No change to the data, models, rules or hypotheses after the test years were opened. Two additions came later:
 
 - The stricter 98.75% intervals above.
-- Presentation only: the legend of the timing chart was moved, a one-paragraph summary was added to the results, `--report` was added to redraw them from the saved numbers, the website was redesigned, and the model of the second study was added to the Weekly desk for 2023 and 2024.
+- Presentation only: the legend of the timing chart was moved, a one-paragraph summary was added to the results, `--report` was added to redraw them from the saved numbers, the website was redesigned, and the model of the second study and the slider of the fourth were added to the Weekly desk for 2023 and 2024.
 
 ## Tests
 

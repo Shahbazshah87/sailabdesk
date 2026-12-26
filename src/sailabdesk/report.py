@@ -31,7 +31,7 @@ def website_results(r, stage):
     """The results page: the main study, then the later ones where their result files exist."""
     read = lambda name: json.loads(f.read_text(encoding="utf-8")) if (f := ROOT / f"results/{name}.json").exists() else None
     s = site_results(r, stage)
-    s["tables"] += later_studies(read("second_study"), read("officer_study"), read("officer_reasons"))
+    s["tables"] += later_studies(read("second_study"), read("officer_study"), read("officer_reasons"), read("people_study"))
     data = s["sections"][-1]["items"]
     data[1:1] = ["Which river flows where: GEOGLOWS v2, CC BY 4.0."]
     if (ROOT / "results/officer_study.json").exists():

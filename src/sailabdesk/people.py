@@ -4,6 +4,7 @@ import numpy as np
 from . import evaluate as ev
 
 STEPS = [0, 0.25, 0.5, 0.75, 1]                 # how much population counts: the positions of the website's slider
+MIDDLE = 0.5
 CAP = 2_000_000                                 # people one slot can count for, in the check with a limit
 USUAL, CHANCE, PEOPLE = "Usual districts", "Forecast, by chance", "Forecast, by people"
 PAST, BIGGEST = "Past floods × people", "Five biggest districts"
@@ -34,6 +35,16 @@ def compare(p, score, cfg, years):
          "by_year": {n: {int(y): ev.coverage(h[h.index.year == y]) for y in years} for n, h in by_people.items()},
          "other_slots": {str(s): {n: ev.coverage(hits(pick(v, s), people)) for n, v in lists.items()} for s in (3, 10)},
          "different_districts": {n: int(p.district[c].nunique()) for n, c in chosen.items()}}
+    # Looked at after the result was known, so it has no verdict: the middle of the slider against the usual list.
+    middle = pick(ranking(score, people, MIDDLE))
+    r["afterwards"] = {"weight": MIDDLE, "people": ev.bootstrap(hits(middle, people), seed=seed), "districts": int(hits(middle).hit.sum()),
+                       "people_minus_usual": ev.bootstrap(hits(middle, people), by_people[USUAL], seed=seed), "districts_minus_usual": ev.bootstrap(hits(middle), hits(chosen[USUAL]), seed=seed),
+                       "people_minus_chance": ev.bootstrap(hits(middle, people), by_people[CHANCE], seed=seed), "districts_minus_chance": ev.bootstrap(hits(middle), hits(chosen[CHANCE]), seed=seed),
+                       "people_minus_biggest": ev.bootstrap(hits(middle, people), by_people[BIGGEST], seed=seed), "districts_minus_biggest": ev.bootstrap(hits(middle), hits(chosen[BIGGEST]), seed=seed),
+                       "with_limit": ev.bootstrap(hits(middle, capped), seed=seed), "with_limit_minus_usual": ev.bootstrap(hits(middle, capped), hits(chosen[USUAL], capped), seed=seed),
+                       "different_districts": int(p.district[middle].nunique()),
+                       "by_year": {int(y): {"people": ev.coverage(h[h.index.year == y]), "districts": int(d[d.index.year == y].hit.sum()), "usual_districts": int(u[u.index.year == y].hit.sum())}
+                                   for h, d, u in [(hits(middle, people), hits(middle), hits(chosen[USUAL]))] for y in years}}
     r["P1"]["supported"] = r["P1"]["low"] > 0
     r["P2"]["supported"] = all(r["P2"][b]["low"] > 0 for b in (PAST, BIGGEST))
     return r

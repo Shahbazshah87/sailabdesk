@@ -46,6 +46,7 @@ class WhatIf(BaseModel):
     rain: float = Field(1, ge=0, le=5)
     river: float = Field(1, ge=0, le=5)
     model: Literal["old", "new"] = "old"
+    people: float = Field(0, ge=0, le=1)          # how much the number of people counts in the rank
 
 
 def csv_safe(v):
@@ -131,7 +132,9 @@ def create_app(site=None, database=None):
         p = p[p.week == pd.Timestamp(q.week)].copy()
         if p.empty:
             raise HTTPException(404, "this model does not cover that week")
+        order = lambda chance: bundle["predict"].raw(p, q.week.year) * p.population.to_numpy() ** q.people if q.people else chance
         before = bundle["predict"](p, q.week.year)
+        first = order(before)
         i = (p.district == q.district).to_numpy()
         for prefix, factor in (("rain", q.rain), ("river", q.river)):
             for c in [c for c in p.columns if c.startswith(prefix)]:
@@ -143,8 +146,8 @@ def create_app(site=None, database=None):
                     p.loc[i, c] = p.loc[i, c] * factor
         after = bundle["predict"](p, q.week.year)
         rank = lambda s: int((s > s[i][0]).sum() + 1)
-        return {"before": {"p": float(before[i][0]), "rank": rank(before)},
-                "after": {"p": float(after[i][0]), "rank": rank(after)}}
+        return {"before": {"p": float(before[i][0]), "rank": rank(first)},
+                "after": {"p": float(after[i][0]), "rank": rank(order(after))}}
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app
