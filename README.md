@@ -6,6 +6,8 @@
 
 It has four parts: a data pipeline that runs on an ordinary laptop, a pre-registered study of whether the ranking beats simply choosing the usual districts, three further studies (a graph neural network, a small language model that reviews the list, and a list that counts people), and a website that replays past weeks.
 
+**Try it in your browser:** [shahbazshah87.github.io/sailabdesk](https://shahbazshah87.github.io/sailabdesk/). It is a read-only copy; nothing needs installing.
+
 ![The weekly desk: a map of flood chance by district, the five suggested districts and the season week by week](figures/website.png)
 
 *The week after 18 August 2025. Three of the five suggested districts had a reported flood, which is the average over the test; the usual five got four that week.*
@@ -308,6 +310,7 @@ The website includes two fonts, Overpass and Noto Nastaliq Urdu, under the SIL O
 - **River forecasts were re-run after the fact.** Google says its model was trained mainly on 1980–2023 records. The training years here overlap that; the test years do not.
 - **The gains are small.** Fifteen more slots out of 130 reached a flooded district.
 - **The test is one full monsoon and part of another.** The flood records end on 1 August 2026, before the usual August peak, so 2026 counts only eight weeks.
+- **The dates cannot be checked from outside.** The rules were committed and tagged before each result, but the project was private until it was published on GitHub. The next test is different: its rules and stored models are in this repository before the flood records it needs exist in public.
 - **Five slots cannot cover a national disaster.** The best possible coverage is shown beside every result.
 
 ## Deviations
@@ -317,6 +320,12 @@ No change to the data, models, rules or hypotheses after the test years were ope
 - The stricter 98.75% intervals above.
 - Presentation only: the legend of the timing chart was moved, a one-paragraph summary was added to the results, `--report` was added to redraw them from the saved numbers, the website was redesigned, and the model of the second study and the slider of the fourth were added to the Weekly desk for 2023 and 2024.
 
+**Commit ids.** When the project was published, a private address replaced the author's email in the history. Dates, messages and files stayed the same, but every commit id changed. The commit recorded in `results/test_opened.json`, `87041f6`, is `89f7dfc` in the public repository. It is the one tagged `prereg`.
+
 ## Tests
 
 `uv run pytest` checks, among other things, that no later forecast or article reaches a decision, that no year sits in two splits, that coverage matches a hand calculation, that shuffled labels give no skill, and that the test years cannot be opened twice. The network's own checks need PyTorch and are skipped without it. The duty officer's checks use made-up answers, so they need no language model.
+
+## Licence
+
+The code, the text and the stored models are under the [MIT licence](LICENSE). The datasets keep their own licences, listed under [Data](#data). They also apply to the figures and website files made from them.

@@ -2,6 +2,7 @@
 name = "sailabdesk"
 version = "0.1.0"
 description = "Weekly flood-preparedness triage for Pakistan's districts, under a fixed number of slots"
+license = "MIT"
 requires-python = ">=3.13,<3.14"
 dependencies = [
   "numpy", "pandas", "pyarrow", "shapely", "rasterio", "zstandard", "numcodecs", "requests",
