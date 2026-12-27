@@ -320,7 +320,7 @@ No change to the data, models, rules or hypotheses after the test years were ope
 - The stricter 98.75% intervals above.
 - Presentation only: the legend of the timing chart was moved, a one-paragraph summary was added to the results, `--report` was added to redraw them from the saved numbers, the website was redesigned, and the model of the second study and the slider of the fourth were added to the Weekly desk for 2023 and 2024.
 
-**Commit ids.** When the project was published, a private address replaced the author's email in the history. Dates, messages and files stayed the same, but every commit id changed. The commit recorded in `results/test_opened.json`, `87041f6`, is `89f7dfc` in the public repository. It is the one tagged `prereg`.
+**Commit ids.** When the project was published, a private address replaced the author's email in the history and the co-author line at the end of each commit message was removed. Dates and files stayed the same, but every commit id changed. The commit recorded in `results/test_opened.json`, `87041f6`, is `abf458d` in the public repository. It is the one tagged `prereg`.
 
 ## Tests
 
